@@ -475,7 +475,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
   // CheerpJ is deliberately initialized inside a classic Web Worker.
   // Sukaku Explainer is a command-line program, so it does not need a DOM.
   // This keeps CPU-heavy SERATE work off the page's main thread.
-  const CHEERPJ_WORKER_SOURCE = `
+  const CHEERPJ_WORKER_SOURCE = String.raw`
     'use strict';
     let workerReady = false;
     let workerMainClass = 'diuf.sudoku.test.serate';
@@ -597,14 +597,19 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     };
     engineWorker.onerror = event => {
       const message = event && event.message ? event.message : 'The SERATE background worker crashed.';
+      const where = event && Number.isFinite(event.lineno)
+        ? ` (worker line ${event.lineno}${Number.isFinite(event.colno) ? ', column ' + event.colno : ''})`
+        : '';
+      const detail = message + where;
       for (const [id, pending] of workerPending) {
-        pending.reject(new Error(message));
+        pending.reject(new Error(detail));
         workerPending.delete(id);
       }
       engineReady = false;
       engineWorkerReady = false;
       $('javaVersion').disabled = false;
-      engineStatus('Background worker error: ' + message, 'bad');
+      $('engineBadge').textContent = 'Engine not loaded';
+      engineStatus('Background worker error: ' + detail, 'bad');
       try { engineWorker.terminate(); } catch (_) {}
       engineWorker = null;
       if (engineWorkerUrl) URL.revokeObjectURL(engineWorkerUrl);
