@@ -280,7 +280,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
         <div class="batch-controls">
           <button id="analyzeBatchBtn" class="btn primary wide" type="button" disabled>Analyze all puzzles with OFFICIAL SERATE (full ratings)</button>
           <button id="downloadCsvBtn" class="btn subtle" type="button" disabled>Download CSV</button>
-          <button id="downloadRawBtn" class="btn subtle" type="button" disabled>Download raw output</button>
+          <button id="downloadRawBtn" class="btn subtle" type="button" disabled>Download TXT (hardest first)</button>
         </div>
         <div class="exact-callout" id="exactModeCallout">
           <strong>For complete, authoritative ratings, use OFFICIAL SERATE.</strong>
@@ -1041,7 +1041,49 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1500);
   }
-  $('downloadRawBtn').addEventListener('click',()=>{if(rawOutput)download('serate-results.txt',rawOutput);});
+  // Export every analyzed puzzle with its own ratings, ordered by ER from
+  // hardest to easiest. Missing/unrated rows remain at the end; ties retain
+  // their original input order. SERATE's special 20.0 value sorts numerically
+  // first and is explicitly identified in the report header.
+  function buildHardestFirstTxt(){
+    const sorted=batchResults.slice().sort((a,b)=>{
+      const score=row=>{
+        const value=Number.parseFloat(String(row.er??''));
+        return Number.isFinite(value)&&String(row.er).trim()!=='—'?value:null;
+      };
+      const av=score(a),bv=score(b);
+      if(av!==null&&bv===null)return -1;
+      if(av===null&&bv!==null)return 1;
+      if(av!==null&&bv!==null&&av!==bv)return bv-av;
+      return (Number(a.index)||0)-(Number(b.index)||0);
+    });
+    const clean=value=>String(value??'—').replace(/[\t\r\n]+/g,' ').trim()||'—';
+    const lines=[
+      'SERATE puzzle ratings — hardest to easiest',
+      'Sorted by overall ER in descending numeric order. Ties retain original input order.',
+      'ER 20.0 is SERATE’s valid-but-unsolved special result, not an ordinary difficulty rating.',
+      'Rows without a numeric ER (including missing results) are listed after rated rows.',
+      '',
+      ['Rank','Input #','ER','Pearl','Diamond','Hardest method','Status','Puzzle'].join('\t')
+    ];
+    sorted.forEach((row,i)=>{
+      lines.push([
+        i+1,
+        row.index??'—',
+        clean(row.er),
+        clean(row.pearl),
+        clean(row.diamond),
+        clean(row.method),
+        clean(row.status||(row.mode==='Lite'?'Lite result':'Exact JAR')),
+        clean(row.puzzle)
+      ].join('\t'));
+    });
+    return lines.join('\r\n')+'\r\n';
+  }
+  $('downloadRawBtn').addEventListener('click',()=>{
+    if(!batchResults.length)return;
+    download('serate-ratings-hardest-to-easiest.txt',buildHardestFirstTxt());
+  });
   $('downloadCsvBtn').addEventListener('click',()=>{
     if(!batchResults.length)return;
     const rows=[['Index','Mode','Status','ER','Pearl','Diamond','Hardest method','Pearl method','Elapsed ms','Lite steps','Puzzle']];
