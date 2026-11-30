@@ -182,7 +182,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="panel-head">
       <div>
         <h2 class="panel-title">Load the official engine</h2>
-        <p class="panel-sub">Upload the official <code>SukakuExplainer.jar</code>. The page runs its SERATE command-line class, not the Swing desktop window. <a href="https://github.com/SudokuMonster/SukakuExplainer/releases/latest" target="_blank" rel="noopener">Official releases ↗</a></p>
+        <p class="panel-sub">Upload the official <code>SukakuExplainer.jar</code>. The page runs its SERATE command-line class in a background worker, not the Swing desktop window. <a href="https://github.com/SudokuMonster/SukakuExplainer/releases/latest" target="_blank" rel="noopener">Official releases ↗</a></p>
       </div>
       <span id="engineBadge" class="badge">Engine not loaded</span>
     </div>
@@ -201,7 +201,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       </div>
       <button id="loadEngineBtn" class="btn primary" disabled>Load / test engine</button>
     </div>
-    <div class="statusline"><span id="engineDot" class="dot"></span><span id="engineStatus">Choose the Sukaku Explainer JAR. CheerpJ 5.0 starts when you select Load / test engine; Java runtime files are loaded from its CDN.</span></div>
+    <div class="statusline"><span id="engineDot" class="dot"></span><span id="engineStatus">Choose the Sukaku Explainer JAR. CheerpJ 5.0 starts in a background worker when you select Load / test engine; Java runtime files are loaded from its CDN.</span></div>
   </section>
 
   <div class="lite-callout"><div><strong>Offline Lite engine</strong><p>Available without uploading a JAR. Uses a JavaScript implementation of common SERATE logic and base weights; it is an approximation, not a complete 1:1 replacement for advanced chain ratings.</p></div><span class="badge good">No JAR required</span></div>
@@ -300,7 +300,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
             </select>
           </div>
           <label class="checkline"><input id="continueSerateErrors" type="checkbox" checked> Continue after a chunk error (retry puzzles individually)</label>
-          <p class="inline-note">Exact mode runs the uploaded Sukaku Explainer JAR, including its advanced forcing-chain techniques. Smaller chunks provide more frequent progress updates and isolate failures. CSV/raw downloads become available after each completed chunk, so you can save partial progress during a long run. Lite is a separate limited JavaScript implementation; waiting longer cannot make omitted techniques appear.</p>
+          <p class="inline-note">Exact mode runs the uploaded Sukaku Explainer JAR in a dedicated background Web Worker, so the page remains responsive during long solves. Progress and partial downloads update after each completed chunk. Smaller chunks provide more frequent checkpoints and isolate failures. Lite is a separate limited JavaScript implementation; waiting longer cannot make omitted techniques appear.</p>
         </div>
         <details class="lite-advanced">
           <summary>Optional offline Lite analysis — limited technique subset; may leave puzzles incomplete</summary>
@@ -312,7 +312,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
         <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:13px">
           <div class="progress-caption"><span id="batchProgressText">Waiting for a file</span><span id="batchPercent">0%</span></div>
           <div class="progress-track"><div id="batchProgress" class="progress-fill"></div></div>
-          <div id="batchRunStatus" class="inline-note">The imported puzzles are kept in their original order. Duplicates are preserved.</div>
+          <div id="batchRunStatus" class="inline-note">The imported puzzles stay in this browser in original order; duplicates are preserved. Official analysis runs in a background worker.</div>
         </div>
       </section>
 
@@ -341,8 +341,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="help-body">
     <p><strong>Official mode:</strong> When the JAR is loaded, the page invokes <code>diuf.sudoku.test.serate</code> and reads the engine's own <code>%r</code>, <code>%p</code>, and <code>%d</code> fields. This remains the authoritative 1.18.1 result.</p>
     <p><strong>Lite mode:</strong> Runs entirely in local JavaScript without the JAR or CheerpJ runtime. It supports hidden/naked singles, direct hidden pairs/triplets, pointing/claiming, naked and hidden pairs/triplets/quads, X-Wing, Swordfish, Jellyfish, simplified Turbot Fish, XY-Wing and XYZ-Wing. It uses the corresponding 1.18.1 base weights but omits several internal details, exact hint tie-breaking, technique-complexity modifiers and preceding-technique modifiers. It does not implement non-consecutive techniques, uniqueness/BUG, generalized sets, aligned exclusions, full strong-link networks, or forcing/dynamic/nested chains. Many 8–12 puzzles will therefore be reported as incomplete rather than assigned a fabricated ER.</p>
-    <p><strong>How to run:</strong> Lite works even when this HTML is opened directly, but it only supports a subset of SERATE's techniques and can stall. For authoritative ER/Pearl/Diamond on advanced puzzles, load the official JAR and use Exact SERATE. Exact batch analysis is split into configurable chunks so progress is visible and a failed chunk does not erase previously returned ratings. The official JAR mode needs the page served from HTTP(S) with CheerpJ runtime access; the CheerpJ loader is fetched only when you press Load / test engine.</p>
-    <p><strong>Privacy:</strong> Lite mode makes no network requests and processes puzzles in the page. Exact mode sends the JAR and puzzle strings to the local CheerpJ virtual filesystem, not to a rating server; it downloads the CheerpJ runtime from its CDN when initialized.</p>
+    <p><strong>How to run:</strong> Lite works even when this HTML is opened directly, but it only supports a subset of SERATE's techniques and can stall. For authoritative ER/Pearl/Diamond on advanced puzzles, load the official JAR and use Exact SERATE. Exact batch analysis runs in a dedicated Web Worker and is split into configurable chunks, keeping the page responsive while a failed chunk does not erase previously returned ratings. The official JAR mode needs the page served from HTTP(S) with CheerpJ runtime access; the CheerpJ loader is fetched only when you press Load / test engine.</p>
+    <p><strong>Privacy:</strong> Lite mode makes no network requests and processes puzzles in this page. Exact mode passes the JAR and puzzle strings to a CheerpJ Web Worker and its local virtual filesystem; this page does not upload them to a rating server. The CheerpJ runtime is downloaded from its CDN. The latest SERATE output file is stored in browser-local CheerpJ storage (IndexedDB) and persists on this device until site data is cleared; it is not sent to a remote server by this page.</p>
     <p><strong>JAR selection:</strong> The default class name is for Sukaku Explainer. The uploaded JAR must contain the SERATE entry point. If a different fork uses another class name, change the main-class field before loading. A desktop GUI JAR is not enough unless it also contains that CLI class.</p>
     </div>
   </details>
@@ -353,16 +353,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
   'use strict';
   const $ = id => document.getElementById(id);
   const JAR_PATH = '/str/SukakuExplainer-upload.jar';
-  const INPUT_PATH = '/str/serate-input.txt';
-  const SMOKE_INPUT_PATH = '/str/serate-engine-smoke.txt';
   const PAGE_SIZE = 100;
   const SERATE_FORMAT = '%n|%g|%r|%p|%d|%R|%P|%e%l';
   const SAMPLE = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
 
   let selectedJar = null;
   let engineReady = false;
-  let runtimeReady = false;
-  let runtimeVersion = null;
   let singleResult = null;
   let batchPuzzles = [];
   let batchResults = [];
@@ -476,104 +472,243 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
   });
   $('clearStringBtn').addEventListener('click',()=>{$('singleString').value='';});
 
-  $('jarFile').addEventListener('change',e=>{
-    selectedJar=e.target.files&&e.target.files[0]||null;
-    engineReady=false;
-    if(selectedJar){engineStatus(`${selectedJar.name} selected (${formatBytes(selectedJar.size)}). Load / test it to initialize SERATE.`);}
+  // CheerpJ is deliberately initialized inside a classic Web Worker.
+  // Sukaku Explainer is a command-line program, so it does not need a DOM.
+  // This keeps CPU-heavy SERATE work off the page's main thread.
+  const CHEERPJ_WORKER_SOURCE = `
+    'use strict';
+    let workerReady = false;
+    let workerMainClass = 'diuf.sudoku.test.serate';
+    const workerJarPath = '/str/SukakuExplainer-upload.jar';
+    const workerInputPath = '/str/serate-worker-input.txt';
+    const workerOutputPath = '/files/serate-worker-output.txt';
+
+    function reply(id, ok, extra) {
+      self.postMessage(Object.assign({ id: id, ok: ok }, extra || {}));
+    }
+    function errorText(err) {
+      return err && err.message ? err.message : String(err);
+    }
+    async function runSerate(text, format) {
+      // /str/ is in-memory and non-persistent. Reusing the same path avoids
+      // creating thousands of virtual input files on large batches.
+      self.cheerpOSAddStringFile(workerInputPath, text);
+      const code = await self.cheerpjRunMain(
+        workerMainClass,
+        workerJarPath,
+        '--format=' + format,
+        '--input=' + workerInputPath,
+        '--output=' + workerOutputPath
+      );
+      if (code !== 0) throw new Error('SERATE exited with code ' + code + '.');
+      const blob = await self.cjFileBlob(workerOutputPath);
+      const output = await blob.text();
+      if (!output || !output.trim()) throw new Error('SERATE completed but returned an empty output file.');
+      return output;
+    }
+
+    self.onmessage = async function(event) {
+      const msg = event.data || {};
+      const id = msg.id;
+      try {
+        if (msg.type === 'init') {
+          if (!self.cheerpjInit) {
+            importScripts('https://cjrtnc.leaningtech.com/5.0/loader.js');
+          }
+          if (typeof self.cheerpjInit !== 'function') {
+            throw new Error('CheerpJ loader did not expose cheerpjInit inside the worker.');
+          }
+          workerMainClass = msg.mainClass || 'diuf.sudoku.test.serate';
+          await self.cheerpjInit({ version: Number(msg.version) || 8, status: 'none' });
+          const required = ['cheerpjRunMain', 'cheerpOSAddStringFile', 'cjFileBlob'];
+          const missing = required.filter(function(name) { return typeof self[name] !== 'function'; });
+          if (missing.length) throw new Error('CheerpJ worker API missing: ' + missing.join(', '));
+          const jarBytes = new Uint8Array(msg.jarBytes);
+          if (jarBytes.length < 4 || jarBytes[0] !== 0x50 || jarBytes[1] !== 0x4b) {
+            throw new Error('The selected file is not a valid JAR/ZIP archive.');
+          }
+          self.cheerpOSAddStringFile(workerJarPath, jarBytes);
+          const versionCode = await self.cheerpjRunMain(workerMainClass, workerJarPath, '--version');
+          if (versionCode !== 0) throw new Error('SERATE main class did not start successfully (exit ' + versionCode + ').');
+          const smokePuzzle = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+          const smokeRaw = await runSerate(smokePuzzle + '\n', msg.format);
+          workerReady = true;
+          reply(id, true, { type: 'ready', raw: smokeRaw });
+          return;
+        }
+        if (msg.type === 'rate') {
+          if (!workerReady) throw new Error('The official SERATE worker is not initialized.');
+          const puzzles = Array.isArray(msg.puzzles) ? msg.puzzles : [];
+          if (!puzzles.length) throw new Error('No puzzles were supplied to SERATE.');
+          const raw = await runSerate(puzzles.join('\n') + '\n', msg.format);
+          reply(id, true, { type: 'rated', raw: raw, count: puzzles.length });
+          return;
+        }
+        throw new Error('Unknown SERATE worker request.');
+      } catch (err) {
+        reply(id, false, { type: 'error', error: errorText(err) });
+      }
+    };
+  `;
+
+  let engineWorker = null;
+  let engineWorkerUrl = null;
+  let engineWorkerReady = false;
+  let workerRequestNumber = 0;
+  const workerPending = new Map();
+
+  function terminateEngineWorker(reason='The SERATE worker was reset.') {
+    if (engineWorker) {
+      try { engineWorker.terminate(); } catch (_) {}
+      engineWorker = null;
+    }
+    if (engineWorkerUrl) {
+      try { URL.revokeObjectURL(engineWorkerUrl); } catch (_) {}
+      engineWorkerUrl = null;
+    }
+    for (const [id, pending] of workerPending) {
+      pending.reject(new Error(reason));
+      workerPending.delete(id);
+    }
+    engineReady = false;
+    engineWorkerReady = false;
+    $('javaVersion').disabled = false;
+  }
+
+  function createEngineWorker() {
+    if (engineWorker) return engineWorker;
+    if (typeof Worker !== 'function') throw new Error('This browser does not support Web Workers.');
+    const blob = new Blob([CHEERPJ_WORKER_SOURCE], { type: 'text/javascript' });
+    engineWorkerUrl = URL.createObjectURL(blob);
+    try {
+      engineWorker = new Worker(engineWorkerUrl, { name: 'SERATE-Java-worker' });
+    } catch (err) {
+      URL.revokeObjectURL(engineWorkerUrl);
+      engineWorkerUrl = null;
+      throw new Error('Could not start the background worker. The site Content Security Policy may block blob: workers. ' + (err && err.message ? err.message : err));
+    }
+    engineWorker.onmessage = event => {
+      const data = event.data || {};
+      const pending = workerPending.get(data.id);
+      if (!pending) return;
+      workerPending.delete(data.id);
+      if (data.ok) pending.resolve(data);
+      else pending.reject(new Error(data.error || 'SERATE worker failed.'));
+    };
+    engineWorker.onerror = event => {
+      const message = event && event.message ? event.message : 'The SERATE background worker crashed.';
+      for (const [id, pending] of workerPending) {
+        pending.reject(new Error(message));
+        workerPending.delete(id);
+      }
+      engineReady = false;
+      engineWorkerReady = false;
+      $('javaVersion').disabled = false;
+      engineStatus('Background worker error: ' + message, 'bad');
+      try { engineWorker.terminate(); } catch (_) {}
+      engineWorker = null;
+      if (engineWorkerUrl) URL.revokeObjectURL(engineWorkerUrl);
+      engineWorkerUrl = null;
+    };
+    return engineWorker;
+  }
+
+  async function ensureEngineWorkerReady() {
+    if (engineWorkerReady && engineWorker) return;
+    if (!selectedJar) throw new Error('Select the Sukaku Explainer JAR again before restarting the background engine.');
+    const bytes = await selectedJar.arrayBuffer();
+    if (bytes.byteLength < 4) throw new Error('The selected file is too small to be a JAR.');
+    const result = await workerRequest({
+      type: 'init',
+      version: Number($('javaVersion').value) || 8,
+      mainClass: $('mainClass').value.trim() || 'diuf.sudoku.test.serate',
+      format: SERATE_FORMAT,
+      jarBytes: bytes
+    }, [bytes]);
+    const smokeRows = parseRows(result.raw);
+    if (!smokeRows.length || smokeRows[0].puzzle !== SAMPLE || !Number.isFinite(Number(smokeRows[0].er)) || Number(smokeRows[0].er) <= 0) {
+      throw new Error('The restarted JAR worker did not pass its SERATE smoke test.');
+    }
+    engineWorkerReady = true;
+    engineReady = true;
+    $('javaVersion').disabled = true;
+  }
+
+  async function workerRequest(message, transfer=[]) {
+    if (message.type === 'rate' && !engineWorkerReady) await ensureEngineWorkerReady();
+    createEngineWorker();
+    const id = ++workerRequestNumber;
+    return await new Promise((resolve, reject) => {
+      workerPending.set(id, { resolve, reject });
+      try {
+        engineWorker.postMessage(Object.assign({}, message, { id: id }), transfer);
+      } catch (err) {
+        workerPending.delete(id);
+        reject(err);
+      }
+    });
+  }
+
+  $('jarFile').addEventListener('change', e => {
+    if (engineWorker) terminateEngineWorker('A different JAR was selected.');
+    engineWorkerReady = false;
+    selectedJar = e.target.files && e.target.files[0] || null;
+    engineReady = false;
+    if (selectedJar) engineStatus(`${selectedJar.name} selected (${formatBytes(selectedJar.size)}). Load / test it to initialize the background SERATE worker.`);
     else engineStatus('Choose the Sukaku Explainer JAR to begin.');
   });
-  $('mainClass').addEventListener('input',()=>{engineReady=false;updateButtons();$('engineBadge').textContent='Engine not loaded';});
-
-  async function ensureRuntime(){
-    if(runtimeReady)return;
-
-    // Load the CheerpJ 5 loader first. The loader exposes cheerpjInit before
-    // the runtime is started; some filesystem/launcher APIs are only usable
-    // after cheerpjInit resolves, so do not test those prematurely.
-    let initFn = window.cheerpjInit || globalThis.cheerpjInit;
-    if(typeof initFn !== 'function'){
-      const existing = document.querySelector('script[data-cheerpj-loader],script[src*="cjrtnc.leaningtech.com"]');
-      if(!existing){
-        await new Promise((resolve,reject)=>{
-          const sc=document.createElement('script');
-          sc.src='https://cjrtnc.leaningtech.com/5.0/loader.js';
-          sc.async=true;
-          sc.dataset.cheerpjLoader='true';
-          sc.onload=()=>{sc.dataset.loaded='true';resolve();};
-          sc.onerror=()=>reject(new Error('Could not download the CheerpJ 5.0 loader (loader.js). Check whether your network, browser extensions, or content blocker is blocking cjrtnc.leaningtech.com.'));
-          document.head.appendChild(sc);
-        });
-      }else if(!existing.dataset.loaded){
-        await new Promise((resolve,reject)=>{
-          existing.addEventListener('load',resolve,{once:true});
-          existing.addEventListener('error',()=>reject(new Error('The existing CheerpJ loader failed to load.')), {once:true});
-        });
-      }
-      initFn = window.cheerpjInit || globalThis.cheerpjInit;
-    }
-    if(typeof initFn !== 'function'){
-      throw new Error('CheerpJ loader loaded, but cheerpjInit was not exposed. Check the Network panel for a blocked or failed loader.js request.');
-    }
-
-    runtimeVersion=Number($('javaVersion').value);
-    engineStatus(`Starting CheerpJ 5.0 with Java ${runtimeVersion}…`, 'warn');
-    try{
-      await initFn({version:runtimeVersion,status:'default'});
-    }catch(e){
-      throw new Error(`CheerpJ runtime initialization failed (Java ${runtimeVersion}): ${e && e.message ? e.message : e}`);
-    }
-
-    // Check the full API only after initialization. This avoids treating APIs
-    // that are installed during startup as a missing/failed runtime.
-    const api = {
-      cheerpjRunMain: window.cheerpjRunMain || globalThis.cheerpjRunMain,
-      cheerpOSAddStringFile: window.cheerpOSAddStringFile || globalThis.cheerpOSAddStringFile,
-      cjFileBlob: window.cjFileBlob || globalThis.cjFileBlob
-    };
-    const missing = Object.entries(api).filter(([,fn])=>typeof fn!=='function').map(([name])=>name);
-    if(missing.length){
-      throw new Error(`CheerpJ started, but required API function(s) are unavailable: ${missing.join(', ')}. Reload the page and try again; if this persists, check whether the CheerpJ CDN is being modified or blocked.`);
-    }
-
-    runtimeReady=true;
-    $('javaVersion').disabled=true;
-  }
-  async function invokeSerate(args, outputPath){
-    const mainClass=$('mainClass').value.trim()||'diuf.sudoku.test.serate';
-    const cp=JAR_PATH;
-    const code=await window.cheerpjRunMain(mainClass,cp,...args);
-    if(code!==0)throw new Error(`SERATE exited with code ${code}. Check the JAR and main-class name.`);
-    const blob=await window.cjFileBlob(outputPath);
-    const text=await blob.text();
-    if(!text.trim())throw new Error('SERATE completed but returned an empty output file. Verify that the uploaded JAR contains the SERATE command-line entry point.');
-    return text;
-  }
-  $('loadEngineBtn').addEventListener('click',async()=>{
-    if(!selectedJar||running)return;
-    running=true;updateButtons();engineStatus('Initializing Java runtime and loading the uploaded JAR…','warn');
-    try{
-      await ensureRuntime();
-      const bytes=new Uint8Array(await selectedJar.arrayBuffer());
-      if(bytes.length<4||bytes[0]!==0x50||bytes[1]!==0x4b)throw new Error('The selected file does not look like a valid JAR/ZIP archive.');
-      await window.cheerpOSAddStringFile(JAR_PATH,bytes);
-      engineStatus('JAR copied into the browser Java filesystem. Checking the SERATE entry point…','warn');
-      const mainClass=$('mainClass').value.trim()||'diuf.sudoku.test.serate';
-      const code=await window.cheerpjRunMain(mainClass,JAR_PATH,'--version');
-      if(code!==0)throw new Error(`The class ${mainClass} did not start successfully (exit ${code}). Use the official SukakuExplainer JAR and its SERATE class.`);
-      // A version banner alone is not enough: prove the actual rating pipeline works.
-      await window.cheerpOSAddStringFile(SMOKE_INPUT_PATH,SAMPLE+'\n');
-      const smokeOut=`/files/serate-smoke-${Date.now()}.txt`;
-      const smokeRaw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${SMOKE_INPUT_PATH}`,`--output=${smokeOut}`],smokeOut);
-      const smokeRows=parseRows(smokeRaw);
-      if(!smokeRows.length||smokeRows[0].puzzle!==SAMPLE||!Number.isFinite(Number(smokeRows[0].er))||Number(smokeRows[0].er)<=0){
-        throw new Error('The SERATE class starts, but the rating smoke test did not return a valid ER. The JAR may not be compatible with this runtime.');
-      }
-      engineReady=true;
-      engineStatus(`Official SERATE is ready. Live rating test passed: ER ${smokeRows[0].er} (${selectedJar.name}).`, 'good');
-    }catch(err){
-      engineReady=false;engineStatus(err&&err.message?err.message:String(err),'bad');
-    }finally{running=false;updateButtons();}
+  $('mainClass').addEventListener('input', () => {
+    if (engineWorker) terminateEngineWorker('SERATE main class changed.');
+    engineReady = false;
+    updateButtons();
+    $('engineBadge').textContent = 'Engine not loaded';
   });
+  $('javaVersion').addEventListener('change', () => {
+    if (engineWorker) terminateEngineWorker('Java runtime version changed.');
+    engineReady = false;
+    updateButtons();
+    $('engineBadge').textContent = 'Engine not loaded';
+  });
+
+  $('loadEngineBtn').addEventListener('click', async () => {
+    if (!selectedJar || running) return;
+    if (location.protocol === 'file:') {
+      engineStatus('Serve this page from HTTP(S) before loading CheerpJ. Lite mode can still run from a local file.', 'bad');
+      return;
+    }
+    setRunning(true);
+    engineStatus('Starting CheerpJ in a background worker and loading the uploaded JAR…', 'warn');
+    try {
+      const bytes = await selectedJar.arrayBuffer();
+      if (bytes.byteLength < 4) throw new Error('The selected file is too small to be a JAR.');
+      const result = await workerRequest({
+        type: 'init',
+        version: Number($('javaVersion').value) || 8,
+        mainClass: $('mainClass').value.trim() || 'diuf.sudoku.test.serate',
+        format: SERATE_FORMAT,
+        jarBytes: bytes
+      }, [bytes]);
+      const smokeRows = parseRows(result.raw);
+      if (!smokeRows.length || smokeRows[0].puzzle !== SAMPLE || !Number.isFinite(Number(smokeRows[0].er)) || Number(smokeRows[0].er) <= 0) {
+        throw new Error('The JAR started, but its SERATE smoke test did not return a valid ER.');
+      }
+      engineReady = true;
+      engineWorkerReady = true;
+      $('javaVersion').disabled = true;
+      engineStatus(`Official SERATE is ready in a background worker. Live test passed: ER ${smokeRows[0].er} (${selectedJar.name}).`, 'good');
+    } catch (err) {
+      terminateEngineWorker('Engine initialization failed.');
+      engineReady = false;
+      engineStatus(err && err.message ? err.message : String(err), 'bad');
+    } finally {
+      setRunning(false);
+    }
+  });
+
+  async function invokeSerate(puzzles, suffix='job') {
+    const result = await workerRequest({ type: 'rate', puzzles: puzzles, format: SERATE_FORMAT, suffix: suffix });
+    return result.raw;
+  }
 
   function fmtNum(x){
     const n=Number.parseFloat(x);
@@ -630,11 +765,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     });
   }
   async function exactRateOne(puzzle,index,runId,tag='retry'){
-    const safeIndex=String(index).padStart(6,'0');
-    const inPath=`/str/serate-${tag}-${runId}-${safeIndex}.txt`;
-    const outPath=`/files/serate-${tag}-${runId}-${safeIndex}.txt`;
-    await window.cheerpOSAddStringFile(inPath,puzzle+'\n');
-    const raw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${inPath}`,`--output=${outPath}`],outPath);
+    const raw=await invokeSerate([puzzle],`${tag}-${runId}-${index}`);
     const parsed=parseRows(raw);
     const row=parsed.find(r=>r.puzzle===puzzle)||parsed[0];
     if(!row||row.er==='—')throw new Error('SERATE returned no parseable rating row for this puzzle.');
@@ -666,11 +797,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     $('singleResult').style.display='none';$('singleEmpty').style.display='flex';$('singleEmpty').textContent='SERATE is analyzing this puzzle…';
     $('singleResultBadge').textContent='Analyzing';$('singleResultBadge').className='badge warn';
     try{
-      await window.cheerpOSAddStringFile(INPUT_PATH,puzzle+'\n');
-      const out='/files/serate-single-'+Date.now()+'.txt';
-      const raw=await invokeSerate([
-        `--format=${SERATE_FORMAT}`,`--input=${INPUT_PATH}`,`--output=${out}`
-      ],out);
+      const raw=await invokeSerate([puzzle],`single-${Date.now()}`);
       const rows=parseRows(raw,[puzzle]);
       if(!rows.length)throw new Error('No rating row was returned for the puzzle. Check the JAR output or its version.');
       renderSingle(rows[0]);
@@ -713,7 +840,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       $('batchMeta').textContent=`${batchPuzzles.length.toLocaleString()} puzzle strings found${parsed.skipped?` · ${parsed.skipped.toLocaleString()} non-puzzle lines skipped`:''} · ${formatBytes(file.size)}`;
       if(!batchPuzzles.length)$('batchMeta').textContent='No valid 81-character puzzle strings found. Expected digits 0–9 or periods, one puzzle per line.';
       $('batchProgressText').textContent='Ready to analyze';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
-      $('batchRunStatus').textContent='Puzzles remain in your browser and retain their original order; duplicate lines are preserved.';
+      $('batchRunStatus').textContent='Puzzles remain in this browser and retain their original order; duplicate lines are preserved. The official engine runs in a separate worker.';
     }catch(err){$('batchMeta').textContent='Could not read file: '+err.message;}
     updateButtons();
   });
@@ -725,7 +852,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
   $('analyzeBatchBtn').addEventListener('click',async()=>{
     if(!engineReady||!batchPuzzles.length||running)return;
     $('liteWarning').classList.add('hidden');
-    $('batchRunStatus').textContent='Official SERATE is running. All ratings below come from the uploaded JAR.';
     setRunning(true);page=0;batchResults=[];rawOutput='';renderResults();
     const total=batchPuzzles.length;
     const chunkSize=Math.max(1,Math.min(250,Number.parseInt($('serateChunkSize').value,10)||25));
@@ -733,22 +859,24 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
     const started=performance.now();
     const runId=Date.now().toString(36);
     let chunksDone=0,chunkErrors=0,returned=0,processed=0,stopped=false,individualRetries=0,retryFailures=0;
-    $('batchRunStatus').textContent=`Exact SERATE is preparing ${total.toLocaleString()} puzzles in chunks of ${chunkSize}. Each puzzle is rated by the uploaded JAR.`;
-    $('batchProgressText').textContent='Exact SERATE starting…';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
+    $('batchRunStatus').textContent=`Official SERATE is running in a background worker. The page remains usable while the Java engine analyzes each chunk.`;
+    $('batchProgressText').textContent='Exact SERATE worker starting…';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
     $('downloadCsvBtn').disabled=true;$('downloadRawBtn').disabled=true;
     $('resultSearch').disabled=false;$('sortResults').disabled=false;
     try{
       for(let start=0;start<total;start+=chunkSize){
         const chunk=batchPuzzles.slice(start,Math.min(total,start+chunkSize));
         const chunkNo=chunksDone+1;
-        const inPath=`/str/serate-input-${runId}-${chunkNo}.txt`;
-        const outPath=`/files/serate-output-${runId}-${chunkNo}.txt`;
-        $('batchProgressText').textContent=`SERATE chunk ${chunkNo.toLocaleString()} · puzzles ${ (start+1).toLocaleString()}–${(start+chunk.length).toLocaleString()}`;
-        $('batchRunStatus').textContent=`Exact JAR analysis · ${processed.toLocaleString()} / ${total.toLocaleString()} submitted · ${formatDuration(Math.floor((performance.now()-started)/1000))} elapsed · returned ratings ${returned.toLocaleString()}.`;
+        $('batchProgressText').textContent=`Background SERATE chunk ${chunkNo.toLocaleString()} · puzzles ${(start+1).toLocaleString()}–${(start+chunk.length).toLocaleString()}`;
+        const chunkStarted=performance.now();
+        let heartbeat=0;
+        const heartbeatTimer=setInterval(()=>{
+          heartbeat++;
+          $('batchRunStatus').textContent=`SERATE is working in the background · chunk ${chunkNo.toLocaleString()} · puzzles ${(start+1).toLocaleString()}–${(start+chunk.length).toLocaleString()} · ${formatDuration(Math.floor((performance.now()-started)/1000))} total elapsed · ${formatDuration(Math.floor((performance.now()-chunkStarted)/1000))} this chunk. The page is not blocked.`;
+        },1000);
         let aligned=null;
         try{
-          await window.cheerpOSAddStringFile(inPath,chunk.join('\n')+'\n');
-          const raw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${inPath}`,`--output=${outPath}`],outPath);
+          const raw=await invokeSerate(chunk,`batch-${runId}-${chunkNo}`);
           rawOutput+=(rawOutput?'\n':'')+raw;
           aligned=alignSerateChunk(raw,chunk,start);
         }catch(err){
@@ -756,21 +884,25 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
           const msg=(err&&err.message?err.message:String(err)).replace(/[\r\n|]+/g,' ').slice(0,180);
           rawOutput+=`# Chunk ${chunkNo} error: ${msg}\n`;
           if(!continueOnError){
-            batchResults.push(...chunk.map((p,i)=>missingSerateRow(p,start+i+1,'SERATE chunk error',msg)));
-            stopped=true;processed=start+chunk.length;break;
+            aligned=chunk.map((p,i)=>missingSerateRow(p,start+i+1,'SERATE chunk error',msg));
+            batchResults.push(...aligned);
+            processed=start+chunk.length;
+            stopped=true;
+            clearInterval(heartbeatTimer);
+            break;
           }
-          // If a batch invocation fails, isolate its puzzles and retry them one by one.
           aligned=chunk.map((p,i)=>missingSerateRow(p,start+i+1,'Pending individual retry',msg));
+        }finally{
+          clearInterval(heartbeatTimer);
         }
 
-        // A missing row or ER 0.0 is retried individually. ER 20.0 is a real
-        // SERATE result (valid puzzle not solved by the configured rating run),
-        // so it is retained rather than incorrectly treated as a missing row.
+        // The worker keeps the page responsive; individual retries isolate
+        // malformed/missing result rows without re-running the rest of a chunk.
         for(let i=0;i<aligned.length;i++){
           if(aligned[i].er==='—'||aligned[i].er==='0.0'){
             individualRetries++;
-            $('batchProgressText').textContent=`Exact SERATE · retrying puzzle ${(start+i+1).toLocaleString()} individually`;
-            $('batchRunStatus').textContent=`The batch did not return a usable row for puzzle ${(start+i+1).toLocaleString()}; retrying it alone with the official JAR. Individual retries: ${individualRetries.toLocaleString()}.`;
+            $('batchProgressText').textContent=`SERATE worker · retrying puzzle ${(start+i+1).toLocaleString()} individually`;
+            $('batchRunStatus').textContent=`The chunk did not return a usable row for puzzle ${(start+i+1).toLocaleString()}; retrying that puzzle alone. The page remains responsive.`;
             try{
               const retry=await exactRateOne(chunk[i],start+i+1,runId,`retry-${chunkNo}`);
               aligned[i]=retry.row;
@@ -797,7 +929,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
         processed=start+chunk.length;
         const pct=(processed/total)*100;
         $('batchProgress').style.width=pct.toFixed(1)+'%';$('batchPercent').textContent=pct.toFixed(1)+'%';
-        $('batchProgressText').textContent=`Exact SERATE processed ${processed.toLocaleString()} / ${total.toLocaleString()}`;
+        $('batchProgressText').textContent=`Official SERATE processed ${processed.toLocaleString()} / ${total.toLocaleString()}`;
         const rated=batchResults.filter(r=>r.er!=='—'&&Number(r.er)>0&&Number(r.er)<20).length;
         $('batchRunStatus').textContent=`Official JAR analysis · ${formatDuration(Math.floor((performance.now()-started)/1000))} elapsed · ${rated.toLocaleString()} ordinary ratings · ${batchResults.filter(r=>r.er==='20.0').length.toLocaleString()} SERATE 20.0 results · ${individualRetries.toLocaleString()} individual retries · ${retryFailures.toLocaleString()} retry failures · ${chunkErrors.toLocaleString()} chunk error(s).`;
         $('downloadCsvBtn').disabled=false;$('downloadRawBtn').disabled=!rawOutput;
@@ -814,9 +946,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       const missing=batchResults.filter(r=>r.er==='—').length;
       const elapsed=formatDuration(Math.floor((performance.now()-started)/1000));
       $('batchProgress').style.width=(processed/total*100).toFixed(1)+'%';$('batchPercent').textContent=(processed/total*100).toFixed(1)+'%';
-      $('batchProgressText').textContent=stopped?'Stopped after chunk error':'Exact SERATE batch finished';
-      $('batchRunStatus').textContent=`Official SERATE finished ${processed.toLocaleString()} / ${total.toLocaleString()} submitted in ${elapsed}. Ratings: ${ordinary.toLocaleString()} · SERATE 20.0 (valid, unsolved): ${er20.toLocaleString()} · SERATE 0.0 (processing error): ${er0.toLocaleString()} · no result after retry: ${missing.toLocaleString()} · individual retries: ${individualRetries.toLocaleString()} · retry failures: ${retryFailures.toLocaleString()} · chunk errors: ${chunkErrors.toLocaleString()}.`;
-      $('batchSummary').textContent=`${ordinary.toLocaleString()} ordinary ER ratings · ${er20.toLocaleString()} SERATE 20.0 · ${er0.toLocaleString()} processing errors · ${missing.toLocaleString()} no result after retry · ${individualRetries.toLocaleString()} individual retries · ${total.toLocaleString()} input puzzles`;
+      $('batchProgressText').textContent=stopped?'Stopped after chunk error':'Official SERATE batch finished';
+      $('batchRunStatus').textContent=`Official SERATE finished ${processed.toLocaleString()} / ${total.toLocaleString()} submitted in ${elapsed}. Ratings: ${ordinary.toLocaleString()} ordinary · ${er20.toLocaleString()} SERATE 20.0 (valid, unsolved) · ${er0.toLocaleString()} processing errors · ${missing.toLocaleString()} no result after retry · ${individualRetries.toLocaleString()} individual retries · ${retryFailures.toLocaleString()} retry failures · ${chunkErrors.toLocaleString()} chunk errors.`;
+      $('batchSummary').textContent=`${ordinary.toLocaleString()} ordinary ER ratings · ${er20.toLocaleString()} SERATE 20.0 · ${er0.toLocaleString()} processing errors · ${missing.toLocaleString()} no result after retry · ${total.toLocaleString()} input puzzles`;
       $('downloadCsvBtn').disabled=false;$('downloadRawBtn').disabled=!rawOutput;
       $('resultSearch').disabled=false;$('sortResults').disabled=false;
       page=0;renderResults();
