@@ -201,7 +201,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
       </div>
       <button id="loadEngineBtn" class="btn primary" disabled>Load / test engine</button>
     </div>
-    <div class="statusline"><span id="engineDot" class="dot"></span><span id="engineStatus">Choose the Sukaku Explainer JAR to begin. Java runtime files are loaded from the CheerpJ CDN when you initialize the engine.</span></div>
+    <div class="statusline"><span id="engineDot" class="dot"></span><span id="engineStatus">Choose the Sukaku Explainer JAR. CheerpJ 5.0 starts when you select Load / test engine; Java runtime files are loaded from its CDN.</span></div>
   </section>
 
   <div class="lite-callout"><div><strong>Offline Lite engine</strong><p>Available without uploading a JAR. Uses a JavaScript implementation of common SERATE logic and base weights; it is an approximation, not a complete 1:1 replacement for advanced chain ratings.</p></div><span class="badge good">No JAR required</span></div>
@@ -486,16 +486,55 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 
   async function ensureRuntime(){
     if(runtimeReady)return;
-    if(!window.cheerpjInit){
-      await new Promise((resolve,reject)=>{
-        const sc=document.createElement('script');sc.src='https://cjrtnc.leaningtech.com/5.0/loader.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the CheerpJ runtime loader. Check your internet connection.'));document.head.appendChild(sc);
-      });
+
+    // Load the CheerpJ 5 loader first. The loader exposes cheerpjInit before
+    // the runtime is started; some filesystem/launcher APIs are only usable
+    // after cheerpjInit resolves, so do not test those prematurely.
+    let initFn = window.cheerpjInit || globalThis.cheerpjInit;
+    if(typeof initFn !== 'function'){
+      const existing = document.querySelector('script[data-cheerpj-loader],script[src*="cjrtnc.leaningtech.com"]');
+      if(!existing){
+        await new Promise((resolve,reject)=>{
+          const sc=document.createElement('script');
+          sc.src='https://cjrtnc.leaningtech.com/5.0/loader.js';
+          sc.async=true;
+          sc.dataset.cheerpjLoader='true';
+          sc.onload=()=>{sc.dataset.loaded='true';resolve();};
+          sc.onerror=()=>reject(new Error('Could not download the CheerpJ 5.0 loader (loader.js). Check whether your network, browser extensions, or content blocker is blocking cjrtnc.leaningtech.com.'));
+          document.head.appendChild(sc);
+        });
+      }else if(!existing.dataset.loaded){
+        await new Promise((resolve,reject)=>{
+          existing.addEventListener('load',resolve,{once:true});
+          existing.addEventListener('error',()=>reject(new Error('The existing CheerpJ loader failed to load.')), {once:true});
+        });
+      }
+      initFn = window.cheerpjInit || globalThis.cheerpjInit;
     }
-    if(!window.cheerpjInit||!window.cheerpjRunMain||!window.cheerpOSAddStringFile||!window.cjFileBlob){
-      throw new Error('CheerpJ did not initialize correctly. Use an HTTP(S) page for the official JAR mode; Lite works without it.');
+    if(typeof initFn !== 'function'){
+      throw new Error('CheerpJ loader loaded, but cheerpjInit was not exposed. Check the Network panel for a blocked or failed loader.js request.');
     }
+
     runtimeVersion=Number($('javaVersion').value);
-    await window.cheerpjInit({version:runtimeVersion,status:'none'});
+    engineStatus(`Starting CheerpJ 5.0 with Java ${runtimeVersion}…`, 'warn');
+    try{
+      await initFn({version:runtimeVersion,status:'default'});
+    }catch(e){
+      throw new Error(`CheerpJ runtime initialization failed (Java ${runtimeVersion}): ${e && e.message ? e.message : e}`);
+    }
+
+    // Check the full API only after initialization. This avoids treating APIs
+    // that are installed during startup as a missing/failed runtime.
+    const api = {
+      cheerpjRunMain: window.cheerpjRunMain || globalThis.cheerpjRunMain,
+      cheerpOSAddStringFile: window.cheerpOSAddStringFile || globalThis.cheerpOSAddStringFile,
+      cjFileBlob: window.cjFileBlob || globalThis.cjFileBlob
+    };
+    const missing = Object.entries(api).filter(([,fn])=>typeof fn!=='function').map(([name])=>name);
+    if(missing.length){
+      throw new Error(`CheerpJ started, but required API function(s) are unavailable: ${missing.join(', ')}. Reload the page and try again; if this persists, check whether the CheerpJ CDN is being modified or blocked.`);
+    }
+
     runtimeReady=true;
     $('javaVersion').disabled=true;
   }
