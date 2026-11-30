@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SERATE Studio — Sukaku Explainer Analyzer</title>
+
+<style>
+:root{
+  color-scheme:light;
+  --page:#f4f6f7;
+  --surface:#ffffff;
+  --surface-soft:#f8fafb;
+  --surface-muted:#f1f4f5;
+  --line:#d9e0e3;
+  --line-strong:#c5d0d5;
+  --text:#202a30;
+  --muted:#66747c;
+  --subtle:#849199;
+  --accent:#315f75;
+  --accent-hover:#264f63;
+  --accent-soft:#eaf1f4;
+  --good:#2f7252;
+  --good-bg:#edf6f0;
+  --warn:#896326;
+  --warn-bg:#fbf5e9;
+  --bad:#a44343;
+  --bad-bg:#fbefef;
+  --cell:#ffffff;
+  --cellgiven:#243139;
+  --shadow:none;
+  --radius:7px;
+}
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{width:min(100% - 40px,1320px);margin:0 auto;padding:28px 0 44px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:0 0 23px;padding:0 0 17px;border-bottom:1px solid var(--line)}
+h1{font-size:25px;line-height:1.2;letter-spacing:-.65px;margin:0 0 5px;font-weight:680;color:#1e2a30}
+.subtitle{color:var(--muted);margin:0;font-size:13px}
+.header-mark{border:1px solid var(--line);border-radius:5px;padding:5px 9px;color:var(--muted);font-size:11px;white-space:nowrap;background:var(--surface)}
+.notice{border:1px solid #e5d5ae;background:var(--warn-bg);color:#715a2c;padding:10px 13px;border-radius:5px;margin:0 0 15px;font-size:12px}
+.notice strong{color:#634b1c}
+.engine-panel,.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
+.engine-panel{padding:16px 18px;margin-bottom:15px}
+.panel{padding:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:13px;margin-bottom:13px}
+.panel-title{font-size:14px;font-weight:650;margin:0;color:var(--text)}
+.panel-sub{font-size:12px;color:var(--muted);margin:3px 0 0;line-height:1.45}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;color:var(--accent-hover)}
+.engine-grid{display:grid;grid-template-columns:minmax(220px,1.3fr) minmax(210px,1fr) minmax(130px,.5fr) auto;gap:11px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+label{color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.055em}
+input[type=text],input[type=number],select,textarea{width:100%;background:#fff;color:var(--text);border:1px solid var(--line-strong);border-radius:5px;padding:8px 9px;outline:none;transition:border-color .12s,box-shadow .12s}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(49,95,117,.12)}
+input[type=file]{width:100%;color:var(--muted);font-size:12px}
+input[type=file]::file-selector-button{background:var(--surface-muted);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:6px 9px;margin-right:9px;cursor:pointer}
+input[type=file]::file-selector-button:hover{background:#e8edef}
+.btn{background:#fff;border:1px solid var(--line-strong);border-radius:5px;color:#35434a;padding:8px 11px;font-weight:600;font-size:12px;transition:background .12s,border-color .12s,color .12s;white-space:nowrap}
+.btn:hover{background:#f2f5f6;border-color:#aebdc4}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.subtle{background:transparent;border-color:var(--line-strong);color:#52616a}
+.btn.subtle:hover{background:var(--surface-muted)}
+.btn.danger{background:var(--bad-bg);border-color:#e8caca;color:var(--bad)}
+.btn:disabled{opacity:.43;cursor:not-allowed}
+.statusline{display:flex;align-items:center;gap:8px;margin-top:11px;color:var(--muted);font-size:11px;min-height:18px}
+.dot{width:7px;height:7px;border-radius:50%;background:#9aa6ac;display:inline-block;flex:none}
+.dot.good{background:var(--good)}.dot.warn{background:#b28a39}.dot.bad{background:var(--bad)}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:3px 7px;font-size:10px;font-weight:600;color:var(--muted);background:#fff;white-space:nowrap}
+.badge.good{color:var(--good);border-color:#cfe3d6;background:var(--good-bg)}
+.badge.warn{color:var(--warn);border-color:#eadcbf;background:var(--warn-bg)}
+.badge.bad{color:var(--bad);border-color:#e9cccc;background:var(--bad-bg)}
+.lite-callout{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--line);background:var(--surface-soft);border-radius:5px;padding:9px 12px;margin:0 0 16px;color:var(--muted);font-size:11px}
+.lite-callout strong{color:#42535c;font-size:11px;font-weight:650}
+.lite-callout p{margin:1px 0 0;color:var(--muted);font-size:11px}
+.main-tabs{display:flex;gap:3px;border-bottom:1px solid var(--line);margin:0 0 16px;padding:0}
+.tab{padding:9px 13px 10px;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font-weight:600;font-size:12px;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none}.tab-content.active{display:block}
+.single-layout{display:grid;grid-template-columns:minmax(310px,500px) minmax(300px,1fr);gap:15px;align-items:start}
+.mode-switch{display:flex;gap:2px;padding:3px;background:var(--surface-muted);border:1px solid var(--line);border-radius:5px;width:max-content;margin:0 0 12px}
+.mode-switch button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:3px;font-size:11px;font-weight:600}
+.mode-switch button:hover{color:var(--text)}
+.mode-switch button.active{background:#fff;color:var(--accent);box-shadow:0 0 0 1px var(--line)}
+.board-wrap{display:flex;justify-content:center;margin:7px 0 12px}
+.board{width:min(100%,390px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:2px solid #596c75;background:#fff}
+.cell{width:100%;height:100%;border:0;border-right:1px solid #e1e6e8;border-bottom:1px solid #e1e6e8;border-radius:0;padding:0;text-align:center;background:var(--cell);color:var(--accent);font-size:clamp(16px,2.7vw,22px);font-weight:500;outline:none;min-width:0}
+.cell:focus{background:#edf4f7;box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.given{color:var(--cellgiven);font-weight:700}
+.cell.conflict{background:var(--bad-bg);color:var(--bad)}
+.cell:nth-child(9n+3),.cell:nth-child(9n+6){border-right:2px solid #82939b}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #82939b}
+.board-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.inline-note{font-size:11px;color:var(--muted);line-height:1.45}
+.string-panel{display:none}
+.string-panel textarea{min-height:125px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.6;letter-spacing:.025em}
+.string-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.actions-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+.actions-row .inline-note{flex:1 1 180px}
+.result-empty{min-height:275px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:var(--muted);padding:22px;font-size:12px}
+.result-empty .symbol{font-size:23px;color:#a3afb5;margin-bottom:8px;font-weight:400}
+.result-card{display:none}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}
+.score{background:var(--surface-soft);border:1px solid var(--line);border-radius:5px;padding:10px 11px}
+.score .k{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.075em;font-weight:650}
+.score .v{font-size:26px;line-height:1.25;font-weight:680;letter-spacing:-.65px;margin-top:4px;font-variant-numeric:tabular-nums;color:#29383f}
+.score.main{border-color:#cbdce3;background:var(--accent-soft)}
+.score.main .v{color:var(--accent);font-size:34px}
+.result-details{display:grid;grid-template-columns:125px 1fr;gap:8px 12px;border-top:1px solid var(--line);padding-top:12px;font-size:12px}
+.result-details .key{color:var(--muted)}.result-details .value{overflow-wrap:anywhere;color:#37464e}
+.result-foot{color:var(--muted);font-size:10px;margin-top:13px}
+.batch-layout{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:15px;align-items:start}
+.dropzone{border:1px dashed #c7d2d7;border-radius:5px;padding:14px;background:var(--surface-soft)}
+.dropzone p{margin:0 0 9px;color:var(--muted);font-size:11px;line-height:1.5}
+.batch-meta{font-size:11px;color:#53626a;margin-top:9px;min-height:18px;overflow-wrap:anywhere}
+.progress-track{height:6px;background:#e8edef;border-radius:3px;overflow:hidden;margin:10px 0 7px;border:0}
+.progress-fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.progress-caption{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+.batch-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.exact-callout{margin-top:11px;padding:9px 11px;border-left:2px solid #9aabb3;background:var(--surface-soft);color:#5d6b72;font-size:11px;line-height:1.5}
+.exact-callout strong{color:#36474f;font-weight:650}
+.lite-advanced{margin-top:11px;border:1px solid var(--line);border-radius:5px;background:#fff;padding:9px 10px}
+.lite-advanced summary{cursor:pointer;color:var(--muted);font-size:11px;font-weight:600}
+.lite-advanced summary:hover{color:var(--text)}
+.lite-advanced[open] summary{margin-bottom:9px;color:var(--text)}
+.lite-advanced-body p{font-size:10px;line-height:1.5;color:var(--muted);margin:0 0 9px}
+.batch-controls .wide{grid-column:1/-1}
+.exact-options{margin-top:11px;padding:10px;border:1px solid var(--line);border-radius:5px;background:#fff;display:grid;grid-template-columns:minmax(130px,1fr) minmax(130px,1fr);gap:9px;align-items:center}
+.exact-options .field{margin:0}.exact-options .inline-note{grid-column:1/-1;margin:0;font-size:10px;line-height:1.45}
+.checkline{display:flex;align-items:center;gap:7px;color:#53616a;font-size:11px;min-height:34px;line-height:1.4}
+.checkline input{accent-color:var(--accent);width:14px;height:14px;flex:none}
+.batch-results-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.batch-results-head h2{font-size:14px;margin:0 0 2px;font-weight:650}.batch-results-head p{font-size:10px;color:var(--muted);margin:0}
+.result-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.result-tools input{width:165px;font-size:11px;padding:7px 8px}
+.result-tools select{width:auto;min-width:120px;font-size:11px;padding:7px 8px}
+.table-wrap{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+th,td{padding:7px 9px;border-bottom:1px solid #e8edef;text-align:left}
+th{position:sticky;top:0;background:#f3f6f7;color:#56656d;font-weight:650;z-index:1}
+td{color:#35434a}tbody tr:hover{background:#f7f9fa}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.puzzlecode{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#456777;letter-spacing:.025em}
+.table-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;color:var(--muted);font-size:10px}
+.pager{display:flex;gap:5px}
+.pager .btn{padding:5px 8px;font-size:10px}
+.lite-callout .badge{font-size:9px}
+.help{margin-top:15px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--muted);font-size:11px}
+.help>summary{cursor:pointer;list-style:none;padding:11px 13px;color:#53626a;font-weight:600}
+.help>summary::-webkit-details-marker{display:none}
+.help>summary::after{content:"＋";float:right;color:#87939a;font-weight:400}
+.help[open]>summary{border-bottom:1px solid var(--line)}
+.help[open]>summary::after{content:"−"}
+.help-body{padding:10px 13px 12px}
+.help h3{font-size:11px;color:var(--text);margin:0 0 7px}.help p{margin:6px 0;line-height:1.5}
+.help code{background:#f0f3f4;color:#3d5662;padding:1px 4px;border-radius:3px}
+.hidden{display:none!important}
+@media(max-width:920px){.engine-grid{grid-template-columns:1fr 1fr}.engine-grid .btn{width:100%}.single-layout,.batch-layout{grid-template-columns:1fr}.board{width:min(100%,430px)}}
+@media(max-width:620px){.app{width:min(100% - 24px,1320px);padding:18px 0 30px}header{align-items:flex-start;margin-bottom:15px}.header-mark{display:none}.engine-panel,.panel{padding:13px}.engine-grid{grid-template-columns:1fr}.lite-callout{align-items:flex-start;flex-direction:column;gap:6px}.score .v{font-size:23px}.score.main .v{font-size:30px}.result-details{grid-template-columns:105px 1fr}.main-tabs{overflow-x:auto}.tab{white-space:nowrap}.exact-options{grid-template-columns:1fr}.exact-options .inline-note{grid-column:auto}.batch-controls{grid-template-columns:1fr 1fr}.batch-controls .wide{grid-column:1/-1}.result-tools{width:100%}.result-tools input{flex:1;width:120px}.table-wrap{max-height:540px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>SERATE Studio</h1>
+      <p class="subtitle">Sukaku Explainer 1.18.1 · official SERATE ratings with optional limited offline checks</p>
+    </div>
+    <div class="header-mark">Local browser analysis</div>
+  </header>
+
+  <div id="protocolNotice" class="notice hidden"><strong>Local server required for the Java engine.</strong> This page is currently opened as a <code>file://</code> URL. CheerpJ needs the page served from HTTP(S), and its local server must support HTTP Range requests. See the setup note at the bottom.</div>
+
+  <section class="engine-panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Load the official engine</h2>
+        <p class="panel-sub">Upload the official <code>SukakuExplainer.jar</code>. The page runs its SERATE command-line class, not the Swing desktop window. <a href="https://github.com/SudokuMonster/SukakuExplainer/releases/latest" target="_blank" rel="noopener">Official releases ↗</a></p>
+      </div>
+      <span id="engineBadge" class="badge">Engine not loaded</span>
+    </div>
+    <div class="engine-grid">
+      <div class="field">
+        <label for="jarFile">SUKAKU EXPLAINER JAR</label>
+        <input id="jarFile" type="file" accept=".jar,application/java-archive,application/octet-stream">
+      </div>
+      <div class="field">
+        <label for="mainClass">SERATE MAIN CLASS</label>
+        <input id="mainClass" type="text" value="diuf.sudoku.test.serate" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="javaVersion">JAVA RUNTIME</label>
+        <select id="javaVersion"><option value="8" selected>Java 8</option><option value="11">Java 11</option><option value="17">Java 17</option><option value="21">Java 21</option></select>
+      </div>
+      <button id="loadEngineBtn" class="btn primary" disabled>Load / test engine</button>
+    </div>
+    <div class="statusline"><span id="engineDot" class="dot"></span><span id="engineStatus">Choose the Sukaku Explainer JAR to begin. Java runtime files are loaded from the CheerpJ CDN when you initialize the engine.</span></div>
+  </section>
+
+  <div class="lite-callout"><div><strong>Offline Lite engine</strong><p>Available without uploading a JAR. Uses a JavaScript implementation of common SERATE logic and base weights; it is an approximation, not a complete 1:1 replacement for advanced chain ratings.</p></div><span class="badge good">No JAR required</span></div>
+
+  <nav class="main-tabs" aria-label="Analysis mode">
+    <button class="tab active" data-tab="single">Single puzzle</button>
+    <button class="tab" data-tab="batch">Batch file</button>
+  </nav>
+
+  <section id="singleTab" class="tab-content active">
+    <div class="single-layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title">Enter a puzzle</h2><p class="panel-sub">Edit the grid directly or paste an 81-character puzzle string.</p></div>
+        </div>
+        <div class="mode-switch">
+          <button id="gridModeBtn" class="active" type="button">Edit grid</button>
+          <button id="stringModeBtn" type="button">Puzzle string</button>
+        </div>
+        <div id="gridPanel">
+          <div class="board-wrap"><div id="board" class="board" role="group" aria-label="9 by 9 Sudoku grid"></div></div>
+          <div class="board-actions">
+            <span class="inline-note">Type 1–9; 0, Delete or Backspace clears. Arrow keys move.</span>
+            <div style="display:flex;gap:7px">
+              <button id="clearBoardBtn" class="btn subtle" type="button">Clear</button>
+              <button id="sampleBoardBtn" class="btn subtle" type="button">Load sample</button>
+            </div>
+          </div>
+        </div>
+        <div id="stringPanel" class="string-panel">
+          <label for="singleString">81 digits (0 or . for blanks)</label>
+          <textarea id="singleString" spellcheck="false" placeholder="Example: 530070000600195000098000060800060003400803001700020006060000280000419005000080079"></textarea>
+          <div class="string-actions">
+            <button id="loadStringBtn" class="btn subtle" type="button">Load string into grid</button>
+            <button id="clearStringBtn" class="btn subtle" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button id="analyzeSingleBtn" class="btn primary" type="button" disabled>Analyze with SERATE</button>
+          <button id="analyzeLiteBtn" class="btn" type="button">Analyze with Lite</button>
+          <span id="singleInputNote" class="inline-note">SERATE requires the JAR; Lite runs locally without it.</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">SERATE result</h2><p class="panel-sub">Official JAR output or a clearly labeled Lite estimate.</p></div><span id="singleResultBadge" class="badge">No result</span></div>
+        <div id="singleEmpty" class="result-empty"><div class="symbol">—</div><div>Enter a puzzle and choose SERATE or Lite analysis.</div><div class="inline-note" style="margin-top:6px">Official JAR results are authoritative; Lite reports when it cannot finish.</div></div>
+        <div id="singleResult" class="result-card">
+          <div class="score-grid">
+            <div class="score main"><div class="k">ER · Puzzle rating</div><div class="v" id="singleER">—</div></div>
+            <div class="score"><div class="k">Pearl</div><div class="v" id="singlePearl">—</div></div>
+            <div class="score"><div class="k">Diamond</div><div class="v" id="singleDiamond">—</div></div>
+          </div>
+          <div class="result-details">
+            <div class="key">Hardest method</div><div class="value" id="singleMethod">—</div>
+            <div class="key">Pearl method</div><div class="value" id="singlePearlMethod">—</div>
+            <div class="key">Elapsed / steps</div><div class="value" id="singleElapsed">—</div>
+            <div class="key">Puzzle</div><div class="value puzzlecode" id="singlePuzzle">—</div>
+            <div class="key">Engine status</div><div class="value" id="singleEngineStatus">—</div>
+          </div>
+          <p class="result-foot" id="singleResultFoot">ER, Pearl and Diamond are the engine's separate ratings.</p>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="batchTab" class="tab-content">
+    <div class="batch-layout">
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">Import puzzle file</h2><p class="panel-sub">One 81-character puzzle per line is recommended.</p></div></div>
+        <div class="dropzone">
+          <p>Import a TXT, CSV or log file containing 9×9 puzzle strings. Zeros and periods are accepted as blanks.</p>
+          <div class="field"><label for="batchFile">PUZZLE FILE</label><input id="batchFile" type="file" accept=".txt,.csv,.log,.dat,text/plain,text/csv"></div>
+          <div id="batchMeta" class="batch-meta">No file loaded.</div>
+        </div>
+        <div class="batch-controls">
+          <button id="analyzeBatchBtn" class="btn primary wide" type="button" disabled>Analyze all puzzles with OFFICIAL SERATE (full ratings)</button>
+          <button id="downloadCsvBtn" class="btn subtle" type="button" disabled>Download CSV</button>
+          <button id="downloadRawBtn" class="btn subtle" type="button" disabled>Download raw output</button>
+        </div>
+        <div class="exact-callout" id="exactModeCallout">
+          <strong>For complete, authoritative ratings, use OFFICIAL SERATE.</strong>
+          Load and test the Sukaku Explainer JAR above, then run the primary button. Results marked <code>Incomplete (Lite subset)</code> are not official ratings; they mean the offline approximation ran out of supported techniques.
+        </div>
+        <div class="exact-options">
+          <div class="field">
+            <label for="serateChunkSize">EXACT SERATE CHUNK SIZE</label>
+            <select id="serateChunkSize">
+              <option value="1">1 puzzle (maximum isolation)</option>
+              <option value="5">5 puzzles</option>
+              <option value="10">10 puzzles</option>
+              <option value="25" selected>25 puzzles (recommended)</option>
+              <option value="50">50 puzzles</option>
+              <option value="100">100 puzzles</option>
+              <option value="250">250 puzzles (fewer restarts)</option>
+            </select>
+          </div>
+          <label class="checkline"><input id="continueSerateErrors" type="checkbox" checked> Continue after a chunk error (retry puzzles individually)</label>
+          <p class="inline-note">Exact mode runs the uploaded Sukaku Explainer JAR, including its advanced forcing-chain techniques. Smaller chunks provide more frequent progress updates and isolate failures. CSV/raw downloads become available after each completed chunk, so you can save partial progress during a long run. Lite is a separate limited JavaScript implementation; waiting longer cannot make omitted techniques appear.</p>
+        </div>
+        <details class="lite-advanced">
+          <summary>Optional offline Lite analysis — limited technique subset; may leave puzzles incomplete</summary>
+          <div class="lite-advanced-body">
+            <p>Lite runs locally without Java or a JAR, but it does not contain the full Sukaku Explainer hint engine. It can be useful for quick checks, but it cannot promise a rating for every puzzle and should not be used for authoritative ER/Pearl/Diamond comparisons.</p>
+            <button id="analyzeBatchLiteBtn" class="btn" type="button" disabled>Run limited Lite analysis (may remain incomplete)</button>
+          </div>
+        </details>
+        <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:13px">
+          <div class="progress-caption"><span id="batchProgressText">Waiting for a file</span><span id="batchPercent">0%</span></div>
+          <div class="progress-track"><div id="batchProgress" class="progress-fill"></div></div>
+          <div id="batchRunStatus" class="inline-note">The imported puzzles are kept in their original order. Duplicates are preserved.</div>
+        </div>
+      </section>
+
+      <div id="liteWarning" class="notice hidden"><strong>These are NOT official SERATE ratings.</strong> This result set was produced by the offline Lite subset. A row marked “Incomplete (Lite subset)” has no overall ER. Load the JAR and run “OFFICIAL SERATE” to obtain the engine's ratings.</div>
+      <section class="panel">
+        <div class="batch-results-head">
+          <div><h2>Batch results</h2><p id="batchSummary">No results yet.</p></div>
+          <div class="result-tools">
+            <input id="resultSearch" type="text" placeholder="Filter puzzle or method…" disabled>
+            <select id="sortResults" disabled aria-label="Sort results"><option value="input">Input order</option><option value="hardest">Hardest first</option><option value="easiest">Easiest first</option></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>ER</th><th>Pearl</th><th>Diamond</th><th>Hardest method</th><th>Status</th><th>Elapsed / steps</th><th>Puzzle</th></tr></thead>
+            <tbody id="resultsBody"><tr><td colspan="8" style="padding:26px;text-align:center;color:var(--muted)">Results will appear here after analysis.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span id="pageInfo">0 results</span><div class="pager"><button id="prevPage" class="btn subtle" disabled>Previous</button><button id="nextPage" class="btn subtle" disabled>Next</button></div></div>
+      </section>
+    </div>
+  </section>
+
+  <details class="help">
+    <summary>Engine and compatibility notes</summary>
+    <div class="help-body">
+    <p><strong>Official mode:</strong> When the JAR is loaded, the page invokes <code>diuf.sudoku.test.serate</code> and reads the engine's own <code>%r</code>, <code>%p</code>, and <code>%d</code> fields. This remains the authoritative 1.18.1 result.</p>
+    <p><strong>Lite mode:</strong> Runs entirely in local JavaScript without the JAR or CheerpJ runtime. It supports hidden/naked singles, direct hidden pairs/triplets, pointing/claiming, naked and hidden pairs/triplets/quads, X-Wing, Swordfish, Jellyfish, simplified Turbot Fish, XY-Wing and XYZ-Wing. It uses the corresponding 1.18.1 base weights but omits several internal details, exact hint tie-breaking, technique-complexity modifiers and preceding-technique modifiers. It does not implement non-consecutive techniques, uniqueness/BUG, generalized sets, aligned exclusions, full strong-link networks, or forcing/dynamic/nested chains. Many 8–12 puzzles will therefore be reported as incomplete rather than assigned a fabricated ER.</p>
+    <p><strong>How to run:</strong> Lite works even when this HTML is opened directly, but it only supports a subset of SERATE's techniques and can stall. For authoritative ER/Pearl/Diamond on advanced puzzles, load the official JAR and use Exact SERATE. Exact batch analysis is split into configurable chunks so progress is visible and a failed chunk does not erase previously returned ratings. The official JAR mode needs the page served from HTTP(S) with CheerpJ runtime access; the CheerpJ loader is fetched only when you press Load / test engine.</p>
+    <p><strong>Privacy:</strong> Lite mode makes no network requests and processes puzzles in the page. Exact mode sends the JAR and puzzle strings to the local CheerpJ virtual filesystem, not to a rating server; it downloads the CheerpJ runtime from its CDN when initialized.</p>
+    <p><strong>JAR selection:</strong> The default class name is for Sukaku Explainer. The uploaded JAR must contain the SERATE entry point. If a different fork uses another class name, change the main-class field before loading. A desktop GUI JAR is not enough unless it also contains that CLI class.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const JAR_PATH = '/str/SukakuExplainer-upload.jar';
+  const INPUT_PATH = '/str/serate-input.txt';
+  const SMOKE_INPUT_PATH = '/str/serate-engine-smoke.txt';
+  const PAGE_SIZE = 100;
+  const SERATE_FORMAT = '%n|%g|%r|%p|%d|%R|%P|%e%l';
+  const SAMPLE = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+
+  let selectedJar = null;
+  let engineReady = false;
+  let runtimeReady = false;
+  let runtimeVersion = null;
+  let singleResult = null;
+  let batchPuzzles = [];
+  let batchResults = [];
+  let rawOutput = '';
+  let page = 0;
+  let running = false;
+  let sortMode = 'input';
+  let searchTerm = '';
+
+  function engineStatus(message, kind='') {
+    $('engineStatus').textContent = message;
+    $('engineDot').className = 'dot' + (kind ? ' '+kind : '');
+    $('engineBadge').textContent = engineReady ? 'SERATE ready' : 'Engine not loaded';
+    $('engineBadge').className = 'badge' + (engineReady ? ' good' : '');
+    updateButtons();
+  }
+  function updateButtons() {
+    $('loadEngineBtn').disabled = !selectedJar || running;
+    $('analyzeSingleBtn').disabled = !engineReady || running;
+    $('analyzeBatchBtn').disabled = !engineReady || !batchPuzzles.length || running;
+    $('analyzeLiteBtn').disabled = running;
+    $('analyzeBatchLiteBtn').disabled = !batchPuzzles.length || running;
+    $('singleInputNote').textContent = engineReady ? 'Official SERATE is ready. Lite is also available offline.' : 'For full ratings, load the JAR and run official SERATE. Lite is only a limited offline subset.';
+  }
+  function showTab(tab) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+    $('singleTab').classList.toggle('active', tab==='single');
+    $('batchTab').classList.toggle('active', tab==='batch');
+  }
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+  // Build the editable 9x9 grid.
+  const board = $('board');
+  for(let i=0;i<81;i++){
+    const input=document.createElement('input');
+    input.className='cell'; input.type='text'; input.inputMode='numeric'; input.maxLength=1;
+    input.autocomplete='off'; input.spellcheck=false; input.dataset.index=String(i);
+    input.setAttribute('aria-label',`Row ${Math.floor(i/9)+1}, column ${i%9+1}`);
+    input.addEventListener('input',()=>{
+      const v=input.value.replace(/[^0-9]/g,'').slice(-1);
+      input.value=(v==='0'?'':v);
+      input.classList.toggle('given',!!input.value);
+      clearConflicts();
+      if(input.value && i<80) board.children[i+1].focus();
+    });
+    input.addEventListener('keydown',e=>{
+      let target=null;
+      if(e.key==='ArrowRight') target=i+1;
+      if(e.key==='ArrowLeft') target=i-1;
+      if(e.key==='ArrowDown') target=i+9;
+      if(e.key==='ArrowUp') target=i-9;
+      if(target!==null && target>=0 && target<81){e.preventDefault();board.children[target].focus();}
+      if(e.key==='Backspace'||e.key==='Delete'){input.value='';input.classList.remove('given','conflict');}
+    });
+    input.addEventListener('paste',e=>{
+      const t=(e.clipboardData||window.clipboardData).getData('text');
+      const p=firstPuzzle(t);
+      if(p){e.preventDefault();setBoard(p);}
+    });
+    board.appendChild(input);
+  }
+
+  function setBoard(puzzle){
+    const p=normalizePuzzle(puzzle);
+    [...board.children].forEach((el,i)=>{
+      const v=p[i]==='0'?'':p[i];el.value=v;el.classList.toggle('given',!!v);el.classList.remove('conflict');
+    });
+    clearConflicts();
+  }
+  function getBoard(){return [...board.children].map(el=>el.value||'0').join('');}
+  function normalizePuzzle(s){return String(s).replace(/\./g,'0');}
+  function isPuzzle(s){return /^[0-9.]{81}$/.test(s);}
+  function firstPuzzle(text){
+    const raw=String(text||'').replace(/^\uFEFF/,'');
+    const matches=raw.match(/[0-9.]{81}/g);
+    if(matches&&matches.length)return normalizePuzzle(matches[0]);
+    const compact=raw.replace(/[^0-9.]/g,'');
+    return compact.length===81?normalizePuzzle(compact):null;
+  }
+  function clearConflicts(){
+    const p=getBoard();
+    [...board.children].forEach(el=>el.classList.remove('conflict'));
+    const bad=new Set();
+    const groups=[];
+    for(let r=0;r<9;r++)groups.push(Array.from({length:9},(_,c)=>r*9+c));
+    for(let c=0;c<9;c++)groups.push(Array.from({length:9},(_,r)=>r*9+c));
+    for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){
+      const g=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)g.push((br*3+r)*9+bc*3+c);groups.push(g);
+    }
+    groups.forEach(g=>{
+      const seen=new Map();
+      g.forEach(i=>{const v=p[i];if(v!=='0'){if(seen.has(v)){bad.add(i);bad.add(seen.get(v));}else seen.set(v,i);}});
+    });
+    bad.forEach(i=>board.children[i].classList.add('conflict'));
+    return bad.size;
+  }
+  $('clearBoardBtn').addEventListener('click',()=>setBoard('0'.repeat(81)));
+  $('sampleBoardBtn').addEventListener('click',()=>setBoard(SAMPLE));
+  $('gridModeBtn').addEventListener('click',()=>setInputMode('grid'));
+  $('stringModeBtn').addEventListener('click',()=>setInputMode('string'));
+  function setInputMode(mode){
+    $('gridModeBtn').classList.toggle('active',mode==='grid');
+    $('stringModeBtn').classList.toggle('active',mode==='string');
+    $('gridPanel').style.display=mode==='grid'?'block':'none';
+    $('stringPanel').style.display=mode==='string'?'block':'none';
+  }
+  $('loadStringBtn').addEventListener('click',()=>{
+    const p=firstPuzzle($('singleString').value);
+    if(!p){alert('Enter exactly 81 digits or periods (0 or . for blank cells).');return;}
+    setBoard(p);setInputMode('grid');
+  });
+  $('clearStringBtn').addEventListener('click',()=>{$('singleString').value='';});
+
+  $('jarFile').addEventListener('change',e=>{
+    selectedJar=e.target.files&&e.target.files[0]||null;
+    engineReady=false;
+    if(selectedJar){engineStatus(`${selectedJar.name} selected (${formatBytes(selectedJar.size)}). Load / test it to initialize SERATE.`);}
+    else engineStatus('Choose the Sukaku Explainer JAR to begin.');
+  });
+  $('mainClass').addEventListener('input',()=>{engineReady=false;updateButtons();$('engineBadge').textContent='Engine not loaded';});
+
+  async function ensureRuntime(){
+    if(runtimeReady)return;
+    if(!window.cheerpjInit){
+      await new Promise((resolve,reject)=>{
+        const sc=document.createElement('script');sc.src='https://cjrtnc.leaningtech.com/5.0/loader.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the CheerpJ runtime loader. Check your internet connection.'));document.head.appendChild(sc);
+      });
+    }
+    if(!window.cheerpjInit||!window.cheerpjRunMain||!window.cheerpOSAddStringFile||!window.cjFileBlob){
+      throw new Error('CheerpJ did not initialize correctly. Use an HTTP(S) page for the official JAR mode; Lite works without it.');
+    }
+    runtimeVersion=Number($('javaVersion').value);
+    await window.cheerpjInit({version:runtimeVersion,status:'none'});
+    runtimeReady=true;
+    $('javaVersion').disabled=true;
+  }
+  async function invokeSerate(args, outputPath){
+    const mainClass=$('mainClass').value.trim()||'diuf.sudoku.test.serate';
+    const cp=JAR_PATH;
+    const code=await window.cheerpjRunMain(mainClass,cp,...args);
+    if(code!==0)throw new Error(`SERATE exited with code ${code}. Check the JAR and main-class name.`);
+    const blob=await window.cjFileBlob(outputPath);
+    const text=await blob.text();
+    if(!text.trim())throw new Error('SERATE completed but returned an empty output file. Verify that the uploaded JAR contains the SERATE command-line entry point.');
+    return text;
+  }
+  $('loadEngineBtn').addEventListener('click',async()=>{
+    if(!selectedJar||running)return;
+    running=true;updateButtons();engineStatus('Initializing Java runtime and loading the uploaded JAR…','warn');
+    try{
+      await ensureRuntime();
+      const bytes=new Uint8Array(await selectedJar.arrayBuffer());
+      if(bytes.length<4||bytes[0]!==0x50||bytes[1]!==0x4b)throw new Error('The selected file does not look like a valid JAR/ZIP archive.');
+      await window.cheerpOSAddStringFile(JAR_PATH,bytes);
+      engineStatus('JAR copied into the browser Java filesystem. Checking the SERATE entry point…','warn');
+      const mainClass=$('mainClass').value.trim()||'diuf.sudoku.test.serate';
+      const code=await window.cheerpjRunMain(mainClass,JAR_PATH,'--version');
+      if(code!==0)throw new Error(`The class ${mainClass} did not start successfully (exit ${code}). Use the official SukakuExplainer JAR and its SERATE class.`);
+      // A version banner alone is not enough: prove the actual rating pipeline works.
+      await window.cheerpOSAddStringFile(SMOKE_INPUT_PATH,SAMPLE+'\n');
+      const smokeOut=`/files/serate-smoke-${Date.now()}.txt`;
+      const smokeRaw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${SMOKE_INPUT_PATH}`,`--output=${smokeOut}`],smokeOut);
+      const smokeRows=parseRows(smokeRaw);
+      if(!smokeRows.length||smokeRows[0].puzzle!==SAMPLE||!Number.isFinite(Number(smokeRows[0].er))||Number(smokeRows[0].er)<=0){
+        throw new Error('The SERATE class starts, but the rating smoke test did not return a valid ER. The JAR may not be compatible with this runtime.');
+      }
+      engineReady=true;
+      engineStatus(`Official SERATE is ready. Live rating test passed: ER ${smokeRows[0].er} (${selectedJar.name}).`, 'good');
+    }catch(err){
+      engineReady=false;engineStatus(err&&err.message?err.message:String(err),'bad');
+    }finally{running=false;updateButtons();}
+  });
+
+  function fmtNum(x){
+    const n=Number.parseFloat(x);
+    return Number.isFinite(n)?n.toFixed(1):'—';
+  }
+  function parseRows(raw, fallbackPuzzles=[]){
+    const rows=[];
+    for(const line of raw.replace(/\r/g,'').split('\n')){
+      if(!line.trim())continue;
+      const f=line.split('|');
+      // Current 1.18.1 format: %n|%g|%r|%p|%d|%R|%P|%e
+      // Older Studio format is also accepted for compatibility.
+      const hasOrdinal=f.length>=8 && /^\d+$/.test(f[0].trim()) && isPuzzle(normalizePuzzle((f[1]||'').trim()));
+      const o=hasOrdinal?1:0;
+      const puzzle=normalizePuzzle((f[o]||'').trim());
+      if(f.length<o+7 || !isPuzzle(puzzle))continue;
+      const er=fmtNum(f[o+1]);
+      rows.push({
+        puzzle,er,pearl:fmtNum(f[o+2]),diamond:fmtNum(f[o+3]),
+        method:(f[o+4]||'').trim(),pearlMethod:(f[o+5]||'').trim(),elapsed:(f[o+6]||'').trim(),
+        serateOrdinal:hasOrdinal?Number.parseInt(f[0],10):null,
+        index:rows.length+1,mode:'SERATE',
+        status:Number(er)===20?'SERATE 20.0 · valid but not solved':Number(er)===0?'SERATE 0.0 · processing error':'Exact JAR',
+        sortER:Number(er)
+      });
+    }
+    return rows;
+  }
+  function missingSerateRow(puzzle,index,status,detail=''){
+    return {
+      puzzle,index,mode:'SERATE',status,er:'—',pearl:'—',diamond:'—',
+      method:detail?`No result · ${detail}`:'No result returned',pearlMethod:'—',elapsed:'—',
+      sortER:-Infinity,serateOrdinal:null
+    };
+  }
+  function alignSerateChunk(raw, puzzles, baseIndex){
+    const parsed=parseRows(raw);
+    const aligned=new Array(puzzles.length).fill(null);
+    const hasOrdinals=parsed.some(r=>Number.isInteger(r.serateOrdinal));
+    if(hasOrdinals){
+      for(const r of parsed){
+        const local=r.serateOrdinal-1;
+        if(local>=0&&local<aligned.length&&!aligned[local])aligned[local]=r;
+      }
+    }else{
+      // Compatibility fallback: match duplicate puzzle strings by occurrence.
+      const queues=new Map();
+      puzzles.forEach((p,i)=>{if(!queues.has(p))queues.set(p,[]);queues.get(p).push(i);});
+      for(const r of parsed){const q=queues.get(r.puzzle);if(q&&q.length){const i=q.shift();aligned[i]=r;}}
+    }
+    return aligned.map((r,i)=>{
+      if(!r)return missingSerateRow(puzzles[i],baseIndex+i+1,'No SERATE row returned');
+      return {...r,puzzle:puzzles[i],index:baseIndex+i+1,mode:'SERATE'};
+    });
+  }
+  async function exactRateOne(puzzle,index,runId,tag='retry'){
+    const safeIndex=String(index).padStart(6,'0');
+    const inPath=`/str/serate-${tag}-${runId}-${safeIndex}.txt`;
+    const outPath=`/files/serate-${tag}-${runId}-${safeIndex}.txt`;
+    await window.cheerpOSAddStringFile(inPath,puzzle+'\n');
+    const raw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${inPath}`,`--output=${outPath}`],outPath);
+    const parsed=parseRows(raw);
+    const row=parsed.find(r=>r.puzzle===puzzle)||parsed[0];
+    if(!row||row.er==='—')throw new Error('SERATE returned no parseable rating row for this puzzle.');
+    return {row:{...row,puzzle,index,mode:'SERATE'},raw};
+  }
+  function renderSingle(row){
+    singleResult=row;
+    $('singleEmpty').style.display='none';$('singleResult').style.display='block';
+    const isLite=row.mode==='Lite';
+    $('singleResultBadge').textContent=isLite?(row.solved?'Lite · completed':'Lite · incomplete'):'Rated by SERATE';
+    $('singleResultBadge').className='badge '+(isLite?(row.solved?'warn':'bad'):'good');
+    $('singleER').textContent=row.er;$('singlePearl').textContent=row.pearl;$('singleDiamond').textContent=row.diamond;
+    $('singleMethod').textContent=row.method||'Not reported';
+    $('singlePearlMethod').textContent=row.pearlMethod||'Not reported';
+    $('singleElapsed').textContent=row.elapsed?(isLite?`${row.elapsed} ms · ${row.steps} steps`:row.elapsed):'Not reported';
+    $('singlePuzzle').textContent=row.puzzle;
+    const er=Number(row.er);
+    $('singleEngineStatus').textContent=isLite?`${row.status}${row.solved?'':' · no overall ER assigned'}`:er===0?'SERATE processing error':er===20?'Valid, but not solved by the configured rating process':'Completed';
+    $('singleResultFoot').textContent=row.foot||'ER is the Sukaku Explainer puzzle rating. Pearl and Diamond are separate engine measurements.';
+  }
+  $('analyzeSingleBtn').addEventListener('click',async()=>{
+    if(!engineReady||running)return;
+    const mode=$('stringPanel').style.display==='block'?'string':'grid';
+    let puzzle=mode==='string'?firstPuzzle($('singleString').value):getBoard();
+    if(!puzzle||!isPuzzle(puzzle)){alert('Enter a valid 81-character Sudoku puzzle.');return;}
+    const conflicts=mode==='grid'?clearConflicts():0;
+    if(conflicts&&!confirm(`The grid contains ${conflicts} cells involved in duplicate givens. SERATE can still be run, but the puzzle may be invalid. Continue?`))return;
+    setRunning(true);
+    $('singleResult').style.display='none';$('singleEmpty').style.display='flex';$('singleEmpty').textContent='SERATE is analyzing this puzzle…';
+    $('singleResultBadge').textContent='Analyzing';$('singleResultBadge').className='badge warn';
+    try{
+      await window.cheerpOSAddStringFile(INPUT_PATH,puzzle+'\n');
+      const out='/files/serate-single-'+Date.now()+'.txt';
+      const raw=await invokeSerate([
+        `--format=${SERATE_FORMAT}`,`--input=${INPUT_PATH}`,`--output=${out}`
+      ],out);
+      const rows=parseRows(raw,[puzzle]);
+      if(!rows.length)throw new Error('No rating row was returned for the puzzle. Check the JAR output or its version.');
+      renderSingle(rows[0]);
+    }catch(err){
+      $('singleEmpty').textContent=`Analysis failed: ${err&&err.message?err.message:String(err)}`;
+      $('singleResultBadge').textContent='Error';$('singleResultBadge').className='badge bad';
+    }finally{setRunning(false);}
+  });
+
+
+  $('analyzeLiteBtn').addEventListener('click',()=>{
+    if(running)return;
+    const mode=$('stringPanel').style.display==='block'?'string':'grid';
+    const puzzle=mode==='string'?firstPuzzle($('singleString').value):getBoard();
+    if(!puzzle||!isPuzzle(puzzle)){alert('Enter a valid 81-character Sudoku puzzle.');return;}
+    const row=liteRate(puzzle);row.index=1;renderSingle(row);
+  });
+
+  function parseBatchText(text){
+    const puzzles=[];let skipped=0;
+    const lines=String(text).replace(/^\uFEFF/,'').split(/\r?\n/);
+    for(const line of lines){
+      const s=line.trim();if(!s)continue;
+      const compact=s.replace(/[\s,;|"']/g,'');
+      if(/^[0-9.]{81}$/.test(compact)){puzzles.push(normalizePuzzle(compact));continue;}
+      const matches=s.match(/[0-9.]{81}/g);
+      if(matches&&matches.length){matches.forEach(m=>puzzles.push(normalizePuzzle(m)));continue;}
+      skipped++;
+    }
+    return {puzzles,skipped};
+  }
+  $('batchFile').addEventListener('change',async e=>{
+    const file=e.target.files&&e.target.files[0];
+    batchPuzzles=[];batchResults=[];rawOutput='';page=0;$('liteWarning').classList.add('hidden');renderResults();
+    if(!file){$('batchMeta').textContent='No file loaded.';updateButtons();return;}
+    $('batchMeta').textContent=`Reading ${file.name}…`;
+    try{
+      const text=await file.text();
+      const parsed=parseBatchText(text);batchPuzzles=parsed.puzzles;
+      $('batchMeta').textContent=`${batchPuzzles.length.toLocaleString()} puzzle strings found${parsed.skipped?` · ${parsed.skipped.toLocaleString()} non-puzzle lines skipped`:''} · ${formatBytes(file.size)}`;
+      if(!batchPuzzles.length)$('batchMeta').textContent='No valid 81-character puzzle strings found. Expected digits 0–9 or periods, one puzzle per line.';
+      $('batchProgressText').textContent='Ready to analyze';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
+      $('batchRunStatus').textContent='Puzzles remain in your browser and retain their original order; duplicate lines are preserved.';
+    }catch(err){$('batchMeta').textContent='Could not read file: '+err.message;}
+    updateButtons();
+  });
+
+  function setRunning(value){
+    running=value;updateButtons();
+    $('loadEngineBtn').disabled=running||!selectedJar;
+  }
+  $('analyzeBatchBtn').addEventListener('click',async()=>{
+    if(!engineReady||!batchPuzzles.length||running)return;
+    $('liteWarning').classList.add('hidden');
+    $('batchRunStatus').textContent='Official SERATE is running. All ratings below come from the uploaded JAR.';
+    setRunning(true);page=0;batchResults=[];rawOutput='';renderResults();
+    const total=batchPuzzles.length;
+    const chunkSize=Math.max(1,Math.min(250,Number.parseInt($('serateChunkSize').value,10)||25));
+    const continueOnError=$('continueSerateErrors').checked;
+    const started=performance.now();
+    const runId=Date.now().toString(36);
+    let chunksDone=0,chunkErrors=0,returned=0,processed=0,stopped=false,individualRetries=0,retryFailures=0;
+    $('batchRunStatus').textContent=`Exact SERATE is preparing ${total.toLocaleString()} puzzles in chunks of ${chunkSize}. Each puzzle is rated by the uploaded JAR.`;
+    $('batchProgressText').textContent='Exact SERATE starting…';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
+    $('downloadCsvBtn').disabled=true;$('downloadRawBtn').disabled=true;
+    $('resultSearch').disabled=false;$('sortResults').disabled=false;
+    try{
+      for(let start=0;start<total;start+=chunkSize){
+        const chunk=batchPuzzles.slice(start,Math.min(total,start+chunkSize));
+        const chunkNo=chunksDone+1;
+        const inPath=`/str/serate-input-${runId}-${chunkNo}.txt`;
+        const outPath=`/files/serate-output-${runId}-${chunkNo}.txt`;
+        $('batchProgressText').textContent=`SERATE chunk ${chunkNo.toLocaleString()} · puzzles ${ (start+1).toLocaleString()}–${(start+chunk.length).toLocaleString()}`;
+        $('batchRunStatus').textContent=`Exact JAR analysis · ${processed.toLocaleString()} / ${total.toLocaleString()} submitted · ${formatDuration(Math.floor((performance.now()-started)/1000))} elapsed · returned ratings ${returned.toLocaleString()}.`;
+        let aligned=null;
+        try{
+          await window.cheerpOSAddStringFile(inPath,chunk.join('\n')+'\n');
+          const raw=await invokeSerate([`--format=${SERATE_FORMAT}`,`--input=${inPath}`,`--output=${outPath}`],outPath);
+          rawOutput+=(rawOutput?'\n':'')+raw;
+          aligned=alignSerateChunk(raw,chunk,start);
+        }catch(err){
+          chunkErrors++;
+          const msg=(err&&err.message?err.message:String(err)).replace(/[\r\n|]+/g,' ').slice(0,180);
+          rawOutput+=`# Chunk ${chunkNo} error: ${msg}\n`;
+          if(!continueOnError){
+            batchResults.push(...chunk.map((p,i)=>missingSerateRow(p,start+i+1,'SERATE chunk error',msg)));
+            stopped=true;processed=start+chunk.length;break;
+          }
+          // If a batch invocation fails, isolate its puzzles and retry them one by one.
+          aligned=chunk.map((p,i)=>missingSerateRow(p,start+i+1,'Pending individual retry',msg));
+        }
+
+        // A missing row or ER 0.0 is retried individually. ER 20.0 is a real
+        // SERATE result (valid puzzle not solved by the configured rating run),
+        // so it is retained rather than incorrectly treated as a missing row.
+        for(let i=0;i<aligned.length;i++){
+          if(aligned[i].er==='—'||aligned[i].er==='0.0'){
+            individualRetries++;
+            $('batchProgressText').textContent=`Exact SERATE · retrying puzzle ${(start+i+1).toLocaleString()} individually`;
+            $('batchRunStatus').textContent=`The batch did not return a usable row for puzzle ${(start+i+1).toLocaleString()}; retrying it alone with the official JAR. Individual retries: ${individualRetries.toLocaleString()}.`;
+            try{
+              const retry=await exactRateOne(chunk[i],start+i+1,runId,`retry-${chunkNo}`);
+              aligned[i]=retry.row;
+              rawOutput+=(rawOutput?'\n':'')+retry.raw+`\n# Individual retry recovered puzzle ${start+i+1}\n`;
+              if(aligned[i].er==='0.0'){
+                retryFailures++;
+                aligned[i]={...aligned[i],status:'SERATE 0.0 · retry also returned processing error'};
+              }
+            }catch(retryErr){
+              retryFailures++;
+              const retryMsg=(retryErr&&retryErr.message?retryErr.message:String(retryErr)).replace(/[\r\n|]+/g,' ').slice(0,180);
+              if(aligned[i].er==='0.0'){
+                aligned[i]={...aligned[i],status:'SERATE 0.0 · retry also failed',method:`Processing error · ${retryMsg}`};
+              }else{
+                aligned[i]=missingSerateRow(chunk[i],start+i+1,'No SERATE result after individual retry',retryMsg);
+              }
+            }
+            if(individualRetries%5===0)await new Promise(resolve=>setTimeout(resolve,0));
+          }
+        }
+        returned+=aligned.filter(r=>r.er!=='—').length;
+        batchResults.push(...aligned);
+        chunksDone++;
+        processed=start+chunk.length;
+        const pct=(processed/total)*100;
+        $('batchProgress').style.width=pct.toFixed(1)+'%';$('batchPercent').textContent=pct.toFixed(1)+'%';
+        $('batchProgressText').textContent=`Exact SERATE processed ${processed.toLocaleString()} / ${total.toLocaleString()}`;
+        const rated=batchResults.filter(r=>r.er!=='—'&&Number(r.er)>0&&Number(r.er)<20).length;
+        $('batchRunStatus').textContent=`Official JAR analysis · ${formatDuration(Math.floor((performance.now()-started)/1000))} elapsed · ${rated.toLocaleString()} ordinary ratings · ${batchResults.filter(r=>r.er==='20.0').length.toLocaleString()} SERATE 20.0 results · ${individualRetries.toLocaleString()} individual retries · ${retryFailures.toLocaleString()} retry failures · ${chunkErrors.toLocaleString()} chunk error(s).`;
+        $('downloadCsvBtn').disabled=false;$('downloadRawBtn').disabled=!rawOutput;
+        page=0;renderResults();
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(stopped){
+        for(let i=processed;i<total;i++)batchResults.push(missingSerateRow(batchPuzzles[i],i+1,'Not processed · stopped after chunk error'));
+      }
+      batchResults.sort((a,b)=>a.index-b.index);
+      const ordinary=batchResults.filter(r=>r.er!=='—'&&Number(r.er)>0&&Number(r.er)<20).length;
+      const er20=batchResults.filter(r=>r.er==='20.0').length;
+      const er0=batchResults.filter(r=>r.er==='0.0').length;
+      const missing=batchResults.filter(r=>r.er==='—').length;
+      const elapsed=formatDuration(Math.floor((performance.now()-started)/1000));
+      $('batchProgress').style.width=(processed/total*100).toFixed(1)+'%';$('batchPercent').textContent=(processed/total*100).toFixed(1)+'%';
+      $('batchProgressText').textContent=stopped?'Stopped after chunk error':'Exact SERATE batch finished';
+      $('batchRunStatus').textContent=`Official SERATE finished ${processed.toLocaleString()} / ${total.toLocaleString()} submitted in ${elapsed}. Ratings: ${ordinary.toLocaleString()} · SERATE 20.0 (valid, unsolved): ${er20.toLocaleString()} · SERATE 0.0 (processing error): ${er0.toLocaleString()} · no result after retry: ${missing.toLocaleString()} · individual retries: ${individualRetries.toLocaleString()} · retry failures: ${retryFailures.toLocaleString()} · chunk errors: ${chunkErrors.toLocaleString()}.`;
+      $('batchSummary').textContent=`${ordinary.toLocaleString()} ordinary ER ratings · ${er20.toLocaleString()} SERATE 20.0 · ${er0.toLocaleString()} processing errors · ${missing.toLocaleString()} no result after retry · ${individualRetries.toLocaleString()} individual retries · ${total.toLocaleString()} input puzzles`;
+      $('downloadCsvBtn').disabled=false;$('downloadRawBtn').disabled=!rawOutput;
+      $('resultSearch').disabled=false;$('sortResults').disabled=false;
+      page=0;renderResults();
+    }catch(err){
+      $('batchProgressText').textContent='Exact SERATE batch failed';
+      $('batchRunStatus').textContent=err&&err.message?err.message:String(err);
+      batchResults.sort((a,b)=>a.index-b.index);renderResults();
+      $('downloadCsvBtn').disabled=!batchResults.length;$('downloadRawBtn').disabled=!rawOutput;
+    }finally{setRunning(false);}
+  });
+
+  $('analyzeBatchLiteBtn').addEventListener('click',async()=>{
+    if(!batchPuzzles.length||running)return;
+    $('liteWarning').classList.remove('hidden');
+    setRunning(true);page=0;batchResults=[];rawOutput='';renderResults();
+    const total=batchPuzzles.length,started=performance.now(),rows=[];
+    $('batchRunStatus').textContent=`Lite is analyzing ${total.toLocaleString()} puzzles locally in this browser. No JAR or network runtime is used.`;
+    $('batchProgressText').textContent='Lite analysis running…';$('batchPercent').textContent='0%';$('batchProgress').style.width='0%';
+    try{
+      for(let i=0;i<total;i++){
+        const r=liteRate(batchPuzzles[i]);r.index=i+1;rows.push(r);
+        if((i+1)%20===0||i===total-1){
+          const pct=((i+1)/total)*100;$('batchProgress').style.width=pct.toFixed(1)+'%';$('batchPercent').textContent=pct.toFixed(1)+'%';
+          $('batchProgressText').textContent=`Lite analyzed ${(i+1).toLocaleString()} / ${total.toLocaleString()}`;
+          const secs=Math.floor((performance.now()-started)/1000);$('batchRunStatus').textContent=`Local Lite run · ${formatDuration(secs)} elapsed · ${rows.filter(x=>x.solved).length.toLocaleString()} fully solved so far.`;
+          await new Promise(resolve=>setTimeout(resolve,0));
+        }
+      }
+      batchResults=rows;rawOutput=liteFormatRaw(rows);
+      const complete=rows.filter(r=>r.solved).length,invalid=rows.filter(r=>r.status==='Invalid').length,stalled=rows.length-complete-invalid;
+      $('batchProgress').style.width='100%';$('batchPercent').textContent='100%';$('batchProgressText').textContent='Lite analysis complete';
+      $('batchRunStatus').textContent=`OFFLINE LITE ONLY (not official SERATE): ${complete.toLocaleString()} solved with the limited supported subset · ${stalled.toLocaleString()} stalled on unsupported logic · ${invalid.toLocaleString()} invalid/conflicting puzzles. Stalled does not mean invalid. Load the JAR and run OFFICIAL SERATE for authoritative ratings.`;
+      $('batchSummary').textContent=`${complete.toLocaleString()} Lite-solved · ${stalled.toLocaleString()} stalled · ${invalid.toLocaleString()} invalid · ${total.toLocaleString()} total`;
+      $('downloadCsvBtn').disabled=false;$('downloadRawBtn').disabled=false;$('resultSearch').disabled=false;$('sortResults').disabled=false;page=0;renderResults();
+    }catch(err){$('batchProgressText').textContent='Lite batch failed';$('batchRunStatus').textContent=err&&err.message?err.message:String(err);}
+    finally{setRunning(false);}
+  });
+
+  function getVisibleRows(){
+    let arr=batchResults.slice();
+    if(searchTerm){
+      const q=searchTerm.toLowerCase();
+      arr=arr.filter(r=>r.puzzle.toLowerCase().includes(q)||r.method.toLowerCase().includes(q)||r.pearlMethod.toLowerCase().includes(q));
+    }
+    if(sortMode==='hardest')arr.sort((a,b)=>(Number(b.sortER??b.er)||0)-(Number(a.sortER??a.er)||0));
+    if(sortMode==='easiest')arr.sort((a,b)=>(Number(a.sortER??a.er)||0)-(Number(b.sortER??b.er)||0));
+    return arr;
+  }
+  function renderResults(){
+    const body=$('resultsBody');body.innerHTML='';
+    if(!batchResults.length){
+      body.innerHTML='<tr><td colspan="8" style="padding:26px;text-align:center;color:var(--muted)">Results will appear here after analysis.</td></tr>';
+      $('pageInfo').textContent='0 results';$('prevPage').disabled=true;$('nextPage').disabled=true;
+      $('batchSummary').textContent='No results yet.';return;
+    }
+    const rows=getVisibleRows();
+    const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));page=Math.min(page,pages-1);
+    const slice=rows.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+    slice.forEach(r=>{
+      const tr=document.createElement('tr');
+      const values=[String(r.index),r.er,r.pearl,r.diamond,r.method||'—',r.status||r.mode||'—',r.mode==='Lite'?`${r.elapsed||'—'} / ${r.steps??0}`:(r.elapsed||'—'),r.puzzle];
+      values.forEach((value,i)=>{
+        const td=document.createElement('td');td.textContent=value;
+        if((i>0&&i<4)||i===6)td.className='num';
+        if(i===7)td.className='puzzlecode';
+        if(i===1&&Number(r.er)===20)td.title='SERATE special value: valid but unsolved';
+        if(i===1&&r.mode==='Lite'&&!r.solved)td.title=`No overall ER: ${r.foot||'Lite could not complete the solve.'}`;
+        if(i===5&&r.mode==='Lite')td.title=r.foot||'';
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    const from=rows.length?page*PAGE_SIZE+1:0,to=Math.min(rows.length,(page+1)*PAGE_SIZE);
+    $('pageInfo').textContent=`Showing ${from.toLocaleString()}–${to.toLocaleString()} of ${rows.length.toLocaleString()} displayed result(s)`;
+    $('prevPage').disabled=page<=0;$('nextPage').disabled=page>=pages-1;
+    $('batchSummary').textContent=`${batchResults.length.toLocaleString()} result(s) · page ${page+1} of ${pages}`;
+  }
+  $('prevPage').addEventListener('click',()=>{page=Math.max(0,page-1);renderResults();});
+  $('nextPage').addEventListener('click',()=>{page++;renderResults();});
+  $('resultSearch').addEventListener('input',e=>{searchTerm=e.target.value.trim();page=0;renderResults();});
+  $('sortResults').addEventListener('change',e=>{sortMode=e.target.value;page=0;renderResults();});
+
+  function download(name,content,type='text/plain;charset=utf-8'){
+    const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  $('downloadRawBtn').addEventListener('click',()=>{if(rawOutput)download('serate-results.txt',rawOutput);});
+  $('downloadCsvBtn').addEventListener('click',()=>{
+    if(!batchResults.length)return;
+    const rows=[['Index','Mode','Status','ER','Pearl','Diamond','Hardest method','Pearl method','Elapsed ms','Lite steps','Puzzle']];
+    batchResults.forEach(r=>rows.push([r.index,r.mode||'SERATE',r.status||'Exact JAR',r.er,r.pearl,r.diamond,r.method,r.pearlMethod,r.elapsed,r.steps??'',r.puzzle]));
+    const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    download('serate-ratings.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+  });
+
+  function formatBytes(bytes){
+    if(!Number.isFinite(bytes))return '';
+    if(bytes<1024)return `${bytes} B`;
+    if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
+    return `${(bytes/1024/1024).toFixed(2)} MB`;
+  }
+  function formatDuration(seconds){
+    const h=Math.floor(seconds/3600),m=Math.floor((seconds%3600)/60),s=seconds%60;
+    return h?`${h}h ${m}m ${s}s`:m?`${m}m ${s}s`:`${s}s`;
+  }
+
+  // -------------------------------------------------------------------------
+  // SERATE Lite: local, dependency-free JS reimplementation of a useful
+  // subset of Sukaku Explainer's logical hint pipeline. It deliberately does
+  // NOT claim full parity: advanced uniqueness, generalized, non-consecutive,
+  // strong-link network and forcing/dynamic/nested-chain producers are absent.
+  // It reproduces the 1.18.x base technique weights for the implemented rules,
+  // but not all producer internals, tie ordering, complexity modifiers or
+  // preceding-technique modifiers. Official JAR SERATE remains authoritative.
+  // -------------------------------------------------------------------------
+  const LITE_FULL = 0x3FE; // bits 1..9
+  const LITE_UNITS = (() => {
+    const out=[];
+    // Sukaku Explainer's classic house order: blocks, rows, columns.
+    for(let br=0;br<3;br++) for(let bc=0;bc<3;bc++) {
+      const cells=[];
+      for(let dr=0;dr<3;dr++) for(let dc=0;dc<3;dc++) cells.push((br*3+dr)*9+bc*3+dc);
+      out.push({type:'box',id:br*3+bc,cells});
+    }
+    for(let r=0;r<9;r++) out.push({type:'row',id:r,cells:Array.from({length:9},(_,c)=>r*9+c)});
+    for(let c=0;c<9;c++) out.push({type:'column',id:c,cells:Array.from({length:9},(_,r)=>r*9+c)});
+    return out;
+  })();
+  const LITE_PEERS = (() => {
+    const arr=Array.from({length:81},()=>new Set());
+    for(const u of LITE_UNITS) for(const a of u.cells) for(const b of u.cells) if(a!==b) arr[a].add(b);
+    return arr.map(s=>Array.from(s));
+  })();
+  function liteBitCount(x){x=x>>>0;let n=0;while(x){x&=x-1;n++;}return n;}
+  function liteBits(mask){const a=[];for(let d=1;d<=9;d++)if(mask&(1<<d))a.push(d);return a;}
+  function liteComb(items,k,visit){
+    const chosen=[];
+    function walk(start){
+      if(chosen.length===k){return visit(chosen.slice())===true;}
+      for(let i=start;i<=items.length-(k-chosen.length);i++){
+        chosen.push(items[i]);const stop=walk(i+1);chosen.pop();if(stop)return true;
+      }
+      return false;
+    }
+    return walk(0);
+  }
+  function liteMakeState(puzzle){
+    const p=String(puzzle||'').replace(/\./g,'0');
+    if(!/^[0-9]{81}$/.test(p))return {error:'Puzzle must contain exactly 81 digits (0 for blanks).'};
+    const values=Array.from(p,Number), cand=new Uint16Array(81);
+    const used={row:Array(9).fill(0),col:Array(9).fill(0),box:Array(9).fill(0)};
+    for(let i=0;i<81;i++) if(values[i]){
+      const r=(i/9)|0,c=i%9,b=((r/3)|0)*3+((c/3)|0),bit=1<<values[i];
+      if((used.row[r]&bit)||(used.col[c]&bit)||(used.box[b]&bit))return {error:`Duplicate given ${values[i]} at row ${r+1}, column ${c+1}.`};
+      used.row[r]|=bit;used.col[c]|=bit;used.box[b]|=bit;
+    }
+    for(let i=0;i<81;i++) if(!values[i]){
+      const r=(i/9)|0,c=i%9,b=((r/3)|0)*3+((c/3)|0);
+      cand[i]=LITE_FULL&~(used.row[r]|used.col[c]|used.box[b]);
+      if(!cand[i])return {error:`Cell r${r+1}c${c+1} has no legal candidates.`};
+    }
+    return {values,cand,steps:0};
+  }
+  function litePositions(state,unit,d){
+    const bit=1<<d;return unit.cells.filter(i=>!state.values[i]&&(state.cand[i]&bit));
+  }
+  function liteHint(tech,score,method,remove=[],cell=-1,value=0){
+    return {tech,score,method,remove,cell,value};
+  }
+  function liteRemoveHint(state,tech,score,method,remove){
+    const compact=[];let changed=0;
+    for(const [cell,mask] of remove){const actual=state.cand[cell]&mask;if(actual){compact.push([cell,actual]);changed+=liteBitCount(actual);}}
+    return changed?liteHint(tech,score,method,compact):-1;
+  }
+  function liteFindHiddenSingle(s){
+    for(const u of LITE_UNITS){
+      const empty=u.cells.filter(i=>!s.values[i]).length;
+      if(!empty)continue;
+      for(let d=1;d<=9;d++){
+        let placed=false;for(const i of u.cells)if(s.values[i]===d){placed=true;break;}if(placed)continue;
+        const pos=litePositions(s,u,d);
+        if(pos.length===1){
+          const score=empty===1?1.0:u.type==='box'?1.2:1.5;
+          return liteHint('Hidden Single',score,'Hidden Single',[],pos[0],d);
+        }
+      }
+    }
+    return null;
+  }
+  function liteFindDirectHiddenSet(s,k){
+    const score=k===2?2.0:2.5, name=k===2?'Direct Hidden Pair':'Direct Hidden Triplet';
+    for(const u of LITE_UNITS){
+      const empty=u.cells.filter(i=>!s.values[i]);if(empty.length<=k)continue;
+      const digits=Array.from({length:9},(_,i)=>i+1);
+      let found=null;
+      liteComb(digits,k,ds=>{
+        let positions=[];
+        for(const d of ds){const pos=litePositions(s,u,d);if(!pos.length)return;positions.push(...pos);}
+        positions=Array.from(new Set(positions));
+        if(positions.length!==k)return;
+        const set=new Set(positions), chosen=new Set(ds);
+        for(let d=1;d<=9;d++)if(!chosen.has(d)){
+          const all=litePositions(s,u,d);if(all.length<=1)continue;
+          const outside=all.filter(i=>!set.has(i));
+          if(outside.length===1){found=liteHint(name,score,name,[],outside[0],d);return true;}
+        }
+      });
+      if(found)return found;
+    }
+    return null;
+  }
+  function liteFindNakedSingle(s){
+    for(let i=0;i<81;i++)if(!s.values[i]&&liteBitCount(s.cand[i])===1){
+      const d=liteBits(s.cand[i])[0];return liteHint('Naked Single',2.3,'Naked Single',[],i,d);
+    }
+    return null;
+  }
+  function liteFindPointingClaiming(s){
+    // Pointing: candidates in a block are confined to one row/column.
+    for(const u of LITE_UNITS.filter(x=>x.type==='box')) for(let d=1;d<=9;d++){
+      const pos=litePositions(s,u,d);if(pos.length<2)continue;
+      const rows=new Set(pos.map(i=>(i/9)|0)),cols=new Set(pos.map(i=>i%9));
+      if(rows.size===1){const r=[...rows][0],rm=[];for(let c=0;c<9;c++){const i=r*9+c;if(!u.cells.includes(i)&&!s.values[i])rm.push([i,1<<d]);}const h=liteRemoveHint(s,'Pointing',2.6,'Pointing',rm);if(h!==-1)return h;}
+      if(cols.size===1){const c=[...cols][0],rm=[];for(let r=0;r<9;r++){const i=r*9+c;if(!u.cells.includes(i)&&!s.values[i])rm.push([i,1<<d]);}const h=liteRemoveHint(s,'Pointing',2.6,'Pointing',rm);if(h!==-1)return h;}
+    }
+    // Claiming: row/column candidates are confined to one block.
+    for(const u of LITE_UNITS.filter(x=>x.type!=='box')) for(let d=1;d<=9;d++){
+      const pos=litePositions(s,u,d);if(pos.length<2)continue;
+      const boxes=new Set(pos.map(i=>(((i/27)|0)*3)+(((i%9)/3)|0)));
+      if(boxes.size===1){const b=[...boxes][0],box=LITE_UNITS[b],rm=[];for(const i of box.cells)if(!u.cells.includes(i)&&!s.values[i])rm.push([i,1<<d]);const h=liteRemoveHint(s,'Claiming',2.8,'Claiming',rm);if(h!==-1)return h;}
+    }
+    return null;
+  }
+  function liteFindNakedSet(s,k){
+    const name={2:'Naked Pair',3:'Naked Triplet',4:'Naked Quad'}[k],score={2:3.0,3:3.6,4:5.0}[k];
+    for(const u of LITE_UNITS){
+      const cells=u.cells.filter(i=>!s.values[i]&&liteBitCount(s.cand[i])>=2&&liteBitCount(s.cand[i])<=k);
+      if(cells.length<k)continue;let found=null;
+      liteComb(cells,k,pick=>{
+        let union=0;for(const i of pick)union|=s.cand[i];
+        if(liteBitCount(union)!==k)return;
+        const chosen=new Set(pick),rm=[];for(const i of u.cells)if(!chosen.has(i)&&!s.values[i]&&(s.cand[i]&union))rm.push([i,union]);
+        const h=liteRemoveHint(s,name,score,name,rm);if(h!==-1){found=h;return true;}
+      });
+      if(found)return found;
+    }
+    return null;
+  }
+  function liteFindHiddenSet(s,k){
+    const name={2:'Hidden Pair',3:'Hidden Triplet',4:'Hidden Quad'}[k],score={2:3.4,3:4.0,4:5.4}[k];
+    for(const u of LITE_UNITS){
+      const empty=u.cells.filter(i=>!s.values[i]);if(empty.length<k)continue;let found=null;
+      liteComb(Array.from({length:9},(_,i)=>i+1),k,ds=>{
+        const pos=new Set();for(const d of ds){const places=litePositions(s,u,d);if(!places.length)return;for(const i of places)pos.add(i);}
+        if(pos.size!==k)return;
+        const allow=ds.reduce((m,d)=>m|(1<<d),0),rm=[];
+        for(const i of pos)if(s.cand[i]&~allow)rm.push([i,LITE_FULL&~allow]);
+        const h=liteRemoveHint(s,name,score,name,rm);if(h!==-1){found=h;return true;}
+      });
+      if(found)return found;
+    }
+    return null;
+  }
+  function liteFindFish(s,k){
+    const name={2:'X-Wing',3:'Swordfish',4:'Jellyfish'}[k],score={2:3.2,3:3.8,4:5.2}[k];
+    for(let orient=0;orient<2;orient++) for(let d=1;d<=9;d++){
+      const lines=Array.from({length:9},(_,n)=>Array.from({length:9},(_,q)=>orient===0?n*9+q:q*9+n));
+      const coverSets=lines.map(line=>line.filter(i=>!s.values[i]&&(s.cand[i]&(1<<d))).map(i=>orient===0?i%9:((i/9)|0)));
+      const eligible=coverSets.map((p,i)=>({i,p})).filter(x=>x.p.length>=2&&x.p.length<=k);
+      if(eligible.length<k)continue;let found=null;
+      liteComb(eligible,k,pick=>{
+        const cover=new Set(pick.flatMap(x=>x.p));if(cover.size!==k)return;
+        const baseIds=new Set(pick.map(x=>x.i)),rm=[];
+        for(let line=0;line<9;line++)if(!baseIds.has(line))for(const cv of cover){const i=orient===0?line*9+cv:cv*9+line;if(!s.values[i]&&(s.cand[i]&(1<<d)))rm.push([i,1<<d]);}
+        const h=liteRemoveHint(s,name,score,name,rm);if(h!==-1){found=h;return true;}
+      });
+      if(found)return found;
+    }
+    return null;
+  }
+  function liteFindTurbot(s){
+    for(let d=1;d<=9;d++){
+      const links=[];
+      for(const u of LITE_UNITS){const p=litePositions(s,u,d);if(p.length===2)links.push([p[0],p[1]]);}
+      for(let a=0;a<links.length;a++)for(let b=a+1;b<links.length;b++){
+        const A=links[a],B=links[b];
+        for(let ai=0;ai<2;ai++)for(let bi=0;bi<2;bi++){
+          const midA=A[ai],outA=A[1-ai],midB=B[bi],outB=B[1-bi];
+          if(new Set([midA,outA,midB,outB]).size!==4)continue;
+          if(!LITE_PEERS[midA].includes(midB))continue;
+          const pA=new Set(LITE_PEERS[outA]),pB=new Set(LITE_PEERS[outB]),rm=[];
+          for(const i of pA)if(pB.has(i)&&!s.values[i]&&(s.cand[i]&(1<<d)))rm.push([i,1<<d]);
+          const h=liteRemoveHint(s,'Turbot Fish',4.1,'Turbot Fish (simplified)',rm);if(h!==-1)return h;
+        }
+      }
+    }
+    return null;
+  }
+  function liteFindXYWing(s){
+    for(let pivot=0;pivot<81;pivot++){
+      if(s.values[pivot]||liteBitCount(s.cand[pivot])!==2)continue;
+      const pv=liteBits(s.cand[pivot]);
+      const pincers=LITE_PEERS[pivot].filter(i=>!s.values[i]&&liteBitCount(s.cand[i])===2);
+      for(let a=0;a<pincers.length;a++)for(let b=a+1;b<pincers.length;b++){
+        const p1=pincers[a],p2=pincers[b],m1=s.cand[p1],m2=s.cand[p2];
+        const shared1=m1&s.cand[pivot],shared2=m2&s.cand[pivot];
+        if(liteBitCount(shared1)!==1||liteBitCount(shared2)!==1||shared1===shared2)continue;
+        const z1=m1&~shared1,z2=m2&~shared2;if(!z1||z1!==z2)continue;
+        const rm=[];for(const i of LITE_PEERS[p1])if(LITE_PEERS[p2].includes(i)&&!s.values[i]&&(s.cand[i]&z1))rm.push([i,z1]);
+        const h=liteRemoveHint(s,'XY-Wing',4.2,'XY-Wing',rm);if(h!==-1)return h;
+      }
+    }
+    return null;
+  }
+  function liteFindXYZWing(s){
+    for(let pivot=0;pivot<81;pivot++){
+      if(s.values[pivot]||liteBitCount(s.cand[pivot])!==3)continue;
+      const pv=liteBits(s.cand[pivot]),peers=LITE_PEERS[pivot].filter(i=>!s.values[i]&&liteBitCount(s.cand[i])===2);
+      for(let a=0;a<peers.length;a++)for(let b=a+1;b<peers.length;b++){
+        const p1=peers[a],p2=peers[b],m1=s.cand[p1],m2=s.cand[p2];
+        if((m1&~s.cand[pivot])||(m2&~s.cand[pivot]))continue;
+        const common=m1&m2;if(liteBitCount(common)!==1)continue;
+        if(liteBitCount(m1&s.cand[pivot])!==2||liteBitCount(m2&s.cand[pivot])!==2)continue;
+        if((m1^m2)!==((s.cand[pivot]&~common)))continue;
+        const rm=[];for(const i of LITE_PEERS[pivot])if(LITE_PEERS[p1].includes(i)&&LITE_PEERS[p2].includes(i)&&!s.values[i]&&(s.cand[i]&common))rm.push([i,common]);
+        const h=liteRemoveHint(s,'XYZ-Wing',4.4,'XYZ-Wing',rm);if(h!==-1)return h;
+      }
+    }
+    return null;
+  }
+  function liteFindNextHint(s){
+    // Producer order follows the 1.18.1 classic Sudoku solver where supported.
+    return liteFindHiddenSingle(s)
+      || null /* DirectPointing/Claiming-to-placement producer, not ported */
+      || liteFindDirectHiddenSet(s,2)
+      || liteFindNakedSingle(s)
+      || liteFindDirectHiddenSet(s,3)
+      || liteFindPointingClaiming(s)
+      || liteFindNakedSet(s,2)
+      || liteFindFish(s,2)
+      || liteFindHiddenSet(s,2)
+      || liteFindNakedSet(s,3)
+      || liteFindFish(s,3)
+      || liteFindHiddenSet(s,3)
+      || liteFindTurbot(s)
+      || liteFindXYWing(s)
+      || liteFindXYZWing(s)
+      || liteFindNakedSet(s,4)
+      || liteFindFish(s,4)
+      || liteFindHiddenSet(s,4);
+  }
+  function liteApply(s,h){
+    if(h.cell>=0){
+      const i=h.cell,d=h.value,bit=1<<d;
+      if(s.values[i]||!(s.cand[i]&bit))return 'Contradiction: attempted illegal placement.';
+      s.values[i]=d;s.cand[i]=0;
+      for(const p of LITE_PEERS[i])if(!s.values[p]){
+        s.cand[p]&=~bit;if(!s.cand[p])return `Contradiction after placing ${d}: a peer cell has no candidates.`;
+      }
+    }else{
+      for(const [i,mask] of h.remove){s.cand[i]&=~mask;if(!s.cand[i])return 'Contradiction: a cell has no candidates after an elimination.';}
+    }
+    // Basic house consistency: every missing digit must retain at least one position.
+    for(const u of LITE_UNITS){
+      let used=0;for(const i of u.cells)if(s.values[i])used|=1<<s.values[i];
+      for(let d=1;d<=9;d++)if(!(used&(1<<d))&&!litePositions(s,u,d).length)return 'Contradiction: a house has no position for a missing digit.';
+    }
+    return null;
+  }
+  function liteRate(puzzle){
+    const started=performance.now(),s=liteMakeState(puzzle);
+    if(s.error)return {mode:'Lite',status:'Invalid',er:'—',pearl:'—',diamond:'—',method:s.error,pearlMethod:'—',elapsed:(performance.now()-started).toFixed(1),steps:0,sortER:0,foot:s.error};
+    let er=0,erMethod='—',pearl=0,pearlMethod='—',diamond=0,diamondMethod='—',stalledAt='';
+    const maxSteps=1200;
+    while(s.values.some(v=>!v)&&s.steps<maxSteps){
+      const h=liteFindNextHint(s);
+      if(!h){stalledAt='No supported Lite hint is available; an omitted technique may be required.';break;}
+      if(!diamond){diamond=h.score;diamondMethod=h.method;}
+      if(h.score>er){er=h.score;erMethod=h.method;}
+      const before=s.values.reduce((n,v)=>n+(v?1:0),0);
+      const err=liteApply(s,h);if(err){stalledAt=err;break;}
+      const after=s.values.reduce((n,v)=>n+(v?1:0),0);
+      if(!pearl&&after>before){pearl=er;pearlMethod=erMethod;}
+      s.steps++;
+    }
+    const solved=s.values.every(v=>v>0);
+    if(s.steps>=maxSteps&&!solved)stalledAt='Lite step safety limit reached.';
+    const elapsed=(performance.now()-started).toFixed(1);
+    const known=er?er.toFixed(1):'—';
+    return {
+      mode:'Lite',status:solved?'Complete (Lite subset)': 'Incomplete (Lite subset)',
+      er:solved?er.toFixed(1):'—',pearl:pearl?pearl.toFixed(1):'—',diamond:diamond?diamond.toFixed(1):'—',
+      method:solved?erMethod:`Not rated · ${known} highest base technique seen`,pearlMethod:pearlMethod||'—',
+      elapsed,steps:s.steps,sortER:er,knownMax:known,solved,
+      foot:solved
+        ? 'Lite completed the logical solve using its supported technique subset. Scores use SERATE 1.18.1 base weights but omit some complexity/preceding-technique modifiers; compare with the official JAR for authoritative ratings.'
+        : `${stalledAt} Highest supported technique observed: ${known} (${erMethod}). No overall ER is reported because the solve was not completed.`,
+      puzzle:String(puzzle).replace(/\./g,'0')
+    };
+  }
+  function liteFormatRaw(rows){
+    return rows.map(r=>[r.puzzle,r.er,r.pearl,r.diamond,r.method,r.pearlMethod,r.elapsed,r.status,r.steps].join('|')).join('\n')+'\n';
+  }
+
+  if(location.protocol==='file:')$('protocolNotice').classList.remove('hidden');
+  setBoard('0'.repeat(81));
+  updateButtons();
+})();
+</script>
+</body>
+</html>
